@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shahan Tower - Housekeeping Management System (V9)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; }
+    .tab-active { border-bottom: 3px solid #1e3a8a; color: #1e3a8a; font-weight: 700; background-color: #eff6ff; }
+    @media print { .no-print { display: none !important; } body { background-color: white; } }
+    .notif-dot { animation: pulse 2s infinite; }
+    @keyframes mopSweep { 0% { transform: translateX(-3px) rotate(-10deg); } 100% { transform: translateX(4px) rotate(10deg); } }
+    @keyframes vacuumPush { 0% { transform: translateX(-4px); } 100% { transform: translateX(4px); } }
+    @keyframes wrenchTurn { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-25deg); } }
+    @keyframes polishSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(15deg) scale(1.1); } 100% { transform: rotate(0deg) scale(1); } }
+    @keyframes smoothHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); background-color: #dbeafe; }
+      50% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); background-color: #eff6ff; }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .anim-mop { display: inline-block; animation: mopSweep 0.9s ease-in-out infinite alternate; transform-origin: 50% 85%; }
+    .anim-vacuum { display: inline-block; animation: vacuumPush 1s ease-in-out infinite alternate; }
+    .anim-wrench { display: inline-block; animation: wrenchTurn 0.8s ease-in-out infinite; transform-origin: 60% 60%; }
+    .anim-polish { display: inline-block; animation: polishSpin 1.2s ease-in-out infinite; }
+    .highlight-pulse { animation: smoothHighlight 1.8s ease-out 2; }
+    .staff-avatar-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 9999px; font-size: 18px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; flex-shrink: 0;
+    }
+    .work-anim-wrap {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.85); border: 1px solid rgba(59,130,246,0.25);
+    }
+  </style>
+  <!-- Firebase SDKs for Real-Time Cloud Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link id="dynamicManifest" rel="manifest" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="برج شاهان" />
+</head>
+<body class="text-gray-800 pb-12">
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 space-y-6">
+      <div class="flex flex-col items-center text-center">
+        <svg viewBox="0 0 120 155" class="w-24 h-28 mb-2" fill="none" stroke="#111827" stroke-width="2.2">
+          <line x1="60" y1="6" x2="60" y2="28" stroke-width="2.5"/>
+          <line x1="46" y1="28" x2="46" y2="115" /><line x1="51" y1="24" x2="51" y2="115" />
+          <line x1="56" y1="24" x2="56" y2="115" /><line x1="60" y1="22" x2="60" y2="115" />
+          <line x1="64" y1="24" x2="64" y2="115" /><line x1="69" y1="24" x2="69" y2="115" />
+          <line x1="74" y1="28" x2="74" y2="115" />
+          <polyline points="42,32 36,32 36,110 42,110" />
+          <polyline points="78,32 84,32 84,110 78,110" />
+          <line x1="26" y1="115" x2="94" y2="115" stroke-width="2.8"/>
+          <text x="60" y="135" text-anchor="middle" fill="#111827" stroke="none" font-size="16" font-weight="800" font-family="sans-serif" letter-spacing="1.5">SHAHAN</text>
+          <text x="60" y="149" text-anchor="middle" fill="#374151" stroke="none" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="2.5">TOWER</text>
+        </svg>
+        <h1 class="text-xl font-extrabold text-gray-900" data-i18n="appTitle">نظام إدارة التدبير الفندقي</h1>
+        <p class="text-xs text-gray-500 mt-1" data-i18n="loginSubtitle">برج شاهان السكني والتجاري — تسجيل الدخول</p>
+      </div>
+
+      <div class="flex justify-center gap-1.5 flex-wrap">
+        <button onclick="setLanguage('ar')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ar">العربية</button>
+        <button onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="en">English</button>
+        <button onclick="setLanguage('ku_ba')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ku_ba">بادینی</button>
+        <button onclick="setLanguage('ku_so')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ku_so">سۆرانی</button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="usernameLabel">اسم المستخدم</label>
+          <input type="text" id="loginUser" required class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-900 bg-gray-50" placeholder="أدخل اسم المستخدم" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="passwordLabel">الرقم السري (Password)</label>
+          <input type="password" id="loginPass" required class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-900 bg-gray-50" placeholder="••••" />
+        </div>
+        <p id="loginError" class="text-xs text-red-600 font-bold hidden text-center" data-i18n="loginError">اسم المستخدم أو الرقم السري غير صحيح!</p>
+        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-extrabold py-3 rounded-xl text-sm shadow-lg transition" data-i18n="loginBtn">دخول إلى النظام</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="mainApp" class="hidden">
+    <header class="bg-gradient-to-l from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-white p-1 rounded-xl shadow flex items-center justify-center w-11 h-12">
+            <svg viewBox="0 0 120 155" class="w-full h-full" fill="none" stroke="#111827" stroke-width="3">
+              <line x1="60" y1="8" x2="60" y2="28" stroke-width="3.5"/>
+              <line x1="46" y1="28" x2="46" y2="120" /><line x1="53" y1="24" x2="53" y2="120" />
+              <line x1="60" y1="22" x2="60" y2="120" /><line x1="67" y1="24" x2="67" y2="120" />
+              <line x1="74" y1="28" x2="74" y2="120" />
+              <polyline points="40,34 33,34 33,114 40,114" /><polyline points="80,34 87,34 87,114 80,114" />
+              <line x1="22" y1="120" x2="98" y2="120" stroke-width="4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base md:text-lg font-extrabold leading-tight" data-i18n="appTitle">نظام إدارة التدبير الفندقي</h1>
+            <p class="text-[11px] text-blue-200"><span data-i18n="towerName">برج شاهان</span> | <span id="currentUserBadge" class="font-bold text-amber-300"></span></p>
+          </div>
+        </div>
+
+        <div class="hidden sm:flex flex-col items-end bg-blue-950/60 border border-blue-700/60 rounded-xl px-3 py-1 text-[11px] leading-tight">
+          <span id="liveClock" class="font-mono font-extrabold text-amber-300 text-xs">--:--:--</span>
+          <span id="liveDateDay" class="text-blue-200 font-semibold">--</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="cloudSyncBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-amber-500/20 text-amber-200 border-amber-400/50 whitespace-nowrap">🟡 وضع محلي</span>
+          <button onclick="requestPushPermission()" id="pushPermBtn" class="text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-blue-500/20 text-blue-100 border-blue-400/50 hover:bg-blue-500/35 whitespace-nowrap">🔔 تفعيل التنبيهات</button>
+          <select id="headerLangSelect" onchange="setLanguage(this.value)" class="bg-blue-900/80 border border-blue-700 text-white text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer focus:outline-none">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+            <option value="ku_ba">بادینی (Badini)</option>
+            <option value="ku_so">سۆرانی (Sorani)</option>
+          </select>
+          <button onclick="goBackStep()" id="globalBackBtn" class="hidden bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="رجوع خطوة للخلف">
+            <span>↩</span><span class="hidden sm:inline">رجوع</span>
+          </button>
+          <button onclick="toggleNotifications()" class="relative bg-white/10 hover:bg-white/20 p-2 rounded-xl transition" title="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span id="notifBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center notif-dot">0</span>
+          </button>
+          <button onclick="logout()" class="bg-red-600/80 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-i18n="logoutBtn">خروج</button>
+        </div>
+      </div>
+
+      <div class="sm:hidden bg-blue-950/90 text-center py-1 text-[11px] border-t border-blue-800/60 flex justify-center items-center gap-3">
+        <span id="liveClockMob" class="font-mono font-extrabold text-amber-300">--:--:--</span>
+        <span id="liveDateDayMob" class="text-blue-200 font-semibold">--</span>
+      </div>
+
+      <nav id="supervisorNav" class="bg-white text-gray-600 border-b border-gray-200 shadow-sm hidden">
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto">
+          <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active px-4 py-3 text-xs md:text-sm whitespace-nowrap transition" data-i18n="tabDashboard">لوحة المتابعة والمهام</button>
+          <button onclick="switchTab('apartments')" id="tab-apartments" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabApartments">الشقق السكنية (268)</button>
+          <button onclick="switchTab('models')" id="tab-models" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabModels">النموذجية (6)</button>
+          <button onclick="switchTab('offices')" id="tab-offices" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabOffices">المكاتب (78)</button>
+          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabFacilities">المصاعد والمرافق</button>
+          <button onclick="switchTab('plans')" id="tab-plans" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabPlans">الخطط</button>
+          <button onclick="switchTab('schedule')" id="tab-schedule" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">الجدول والإجازات</button>
+          <button onclick="switchTab('chat')" id="tab-chat" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">دردشة الفريق</button>
+          <button onclick="switchTab('eval')" id="tab-eval" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">التقييمات والنجوم</button>
+          <button onclick="switchTab('team')" id="tab-team" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">إدارة الفريق والحسابات</button>
+          <button onclick="switchTab('reports')" id="tab-reports" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabReports">التقارير والتصدير</button>
+        </div>
+      </nav>
+    </header>
+
+    <div id="notifPanel" class="hidden fixed top-16 left-4 right-4 md:left-auto md:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-96 overflow-y-auto p-4 space-y-2">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="text-sm font-extrabold text-gray-900" data-i18n="notificationsTitle">الإشعارات والتنبيهات</h3>
+        <div class="flex items-center gap-3">
+          <button onclick="clearMyNotifications()" class="text-[11px] text-blue-700 font-bold hover:underline" data-i18n="markAllRead">مسح الكل</button>
+          <button onclick="toggleNotifications()" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-red-100 text-gray-700 hover:text-red-600 font-extrabold text-sm transition" title="إغلاق">✕</button>
+        </div>
+      </div>
+      <div id="notifList" class="space-y-2 text-xs"></div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 pt-6">
+      <!-- ================= SUPERVISOR VIEW ================= -->
+      <div id="supervisorView" class="hidden space-y-6">
+        <section id="view-dashboard" class="space-y-6">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiPending">قيد الانتظار</p>
+              <p id="kpi-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiActive">قيد التنفيذ</p>
+              <p id="kpi-active" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiDone">المنجزة</p>
+              <p id="kpi-done" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiTotal">إجمالي الوحدات</p>
+              <p class="text-2xl font-extrabold text-indigo-900 mt-1">344</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-amber-950">📢 التعليمات والمهام اليومية للموظفين</h2>
+                <p class="text-xs text-gray-500">تظهر مباشرة على الشاشة الرئيسية لكل موظف فور نشرها</p>
+              </div>
+              <span class="text-[11px] font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">مزامنة فورية</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+              <input type="text" id="dailyInstTitle" placeholder="عنوان التعليمات" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold md:col-span-1 bg-gray-50" />
+              <input type="text" id="dailyInstBody" placeholder="نص التعليمات أو المهام اليومية..." class="border border-gray-300 rounded-xl px-3 py-2 text-xs md:col-span-2 bg-gray-50" />
+              <button type="button" onclick="publishDailyInstruction()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl px-4 py-2 text-xs shadow transition">نشر التعليمات</button>
+            </div>
+            <div id="supDailyInstructionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="liveStaffTitle">المواقع المباشرة لفريق العمل الآن</h2>
+              <button onclick="openTaskModal()" class="bg-blue-900 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition" data-i18n="newTaskBtn">+ إرسال مهمة جديدة</button>
+            </div>
+            <div id="liveStaffGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tasksLogTitle">سجل المهام والمرفقات</h2>
+              <div class="flex gap-1.5 flex-wrap">
+                <button onclick="filterTasks('all')" class="text-xs px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold" data-i18n="filterAll">الكل</button>
+                <button onclick="filterTasks('pending')" class="text-xs px-3 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold" data-i18n="filterPending">انتظار</button>
+                <button onclick="filterTasks('in_progress')" class="text-xs px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold" data-i18n="filterActive">جاري</button>
+                <button onclick="filterTasks('completed')" class="text-xs px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold" data-i18n="filterDone">منجز</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-gray-600 text-xs border-b">
+                  <tr>
+                    <th class="py-3 px-2" data-i18n="thLocation">الموقع</th>
+                    <th class="py-3 px-2" data-i18n="thType">نوع المهمة</th>
+                    <th class="py-3 px-2" data-i18n="thStaff">الموظفون</th>
+                    <th class="py-3 px-2" data-i18n="thStatus">الحالة</th>
+                    <th class="py-3 px-2" data-i18n="thMedia">المرفقات</th>
+                    <th class="py-3 px-2" data-i18n="thTime">المدة</th>
+                    <th class="py-3 px-2" data-i18n="thActions">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="tasksTableBody" class="divide-y divide-gray-100 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-apartments" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabApartments">الشقق السكنية والبنتهاوس</h2>
+            <div class="flex gap-2">
+              <select id="aptFloorFilter" onchange="renderApartments()" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                <option value="all">كل الطوابق</option>
+              </select>
+              <input type="text" id="aptSearch" oninput="renderApartments()" placeholder="بحث..." class="border border-gray-300 rounded-xl px-3 py-2 text-xs w-40" />
+            </div>
+          </div>
+          <div id="apartmentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </section>
+
+        <section id="view-models" class="hidden space-y-4">
+          <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl">
+            <h2 class="text-base font-extrabold text-amber-900" data-i18n="tabModels">الشقق النموذجية (6)</h2>
+          </div>
+          <div id="modelsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="view-offices" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabOffices">المكاتب التجارية (78)</h2>
+            <select id="officeFloorFilter" onchange="renderOffices()" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="all">34 - 39</option>
+              <option value="34">34</option><option value="35">35</option><option value="36">36</option>
+              <option value="37">37</option><option value="38">38</option><option value="39">39</option>
+            </select>
+          </div>
+          <div id="officesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        </section>
+
+        <section id="view-facilities" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabFacilities">المصاعد والمرافق والأعمال الروتينية</h2>
+          </div>
+          <div id="facilitiesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="view-plans" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabPlans">الخطط اليومية والشهرية</h2>
+              <div class="flex gap-2 no-print">
+                <button onclick="addPlanRow()" class="bg-blue-900 text-white px-3 py-2 rounded-xl text-xs font-bold">+ إضافة</button>
+                <button onclick="window.print()" class="bg-gray-800 text-white px-3 py-2 rounded-xl text-xs font-bold">طباعة</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm border border-gray-200">
+                <thead class="bg-blue-950 text-white text-xs">
+                  <tr>
+                    <th class="py-2.5 px-3">اليوم</th><th class="py-2.5 px-3">النوع</th><th class="py-2.5 px-3">النطاق</th>
+                    <th class="py-2.5 px-3">المهمة</th><th class="py-2.5 px-3">الموظف</th><th class="py-2.5 px-3 no-print">إرسال</th>
+                  </tr>
+                </thead>
+                <tbody id="plansTableBody" class="divide-y divide-gray-200 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-schedule" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-gray-900">جدول العمل والإجازات الأسبوعية</h2>
+                <p id="scheduleWeekRange" class="text-xs text-blue-700 font-bold mt-0.5"></p>
+              </div>
+              <div class="flex gap-2 no-print">
+                <button onclick="resetScheduleToDefault()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-2 rounded-xl text-xs font-bold">إعادة الافتراضي</button>
+                <button onclick="window.print()" class="bg-blue-900 text-white px-3 py-2 rounded-xl text-xs font-bold">طباعة الجدول</button>
+              </div>
+            </div>
+            <div id="supScheduleTable" class="overflow-x-auto"></div>
+          </div>
+        </section>
+
+        <section id="view-chat" class="hidden space-y-4">
+          <div id="supChatContainer" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"></div>
+        </section>
+
+        <section id="view-eval" class="hidden space-y-6">
+          <div id="evalHighlights" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-base font-extrabold text-gray-900 mb-3">تقييمات الموظفين الأسبوعية والشهرية (من 10 نقاط)</h2>
+            <p class="text-xs text-gray-500 mb-4">5 نقاط تلقائية من النظام (حسب المهام المنجزة) + 5 نقاط يدوية يحددها المشرف (هود).</p>
+            <div id="evalGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <section id="view-team" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-gray-900">👥 إدارة الموظفين والحسابات والأرقام السرية</h2>
+                <p class="text-xs text-gray-500">إضافة موظف جديد، تعديل أو استبدال موظف، وتغيير الرقم السري للمشرف أو أي موظف</p>
+              </div>
+              <span class="text-[11px] font-bold bg-blue-100 text-blue-900 px-3 py-1 rounded-full">صلاحية المشرف فقط</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+              <h3 class="text-xs font-extrabold text-slate-800">➕ إضافة موظف جديد</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                <input type="text" id="newEmpName" placeholder="الاسم" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white font-bold" />
+                <input type="text" id="newEmpUsername" placeholder="اسم المستخدم" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+                <input type="text" id="newEmpPassword" placeholder="الرقم السري" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+                <select id="newEmpGender" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white font-bold">
+                  <option value="male">رجل 👨🏻</option>
+                  <option value="female">امرأة 👩🏻</option>
+                </select>
+                <button type="button" onclick="addEmployeeAccount()" class="bg-blue-900 hover:bg-blue-800 text-white font-extrabold rounded-xl px-4 py-2 text-xs shadow transition">إضافة الموظف</button>
+              </div>
+            </div>
+            <div id="teamAccountsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+
+        <section id="view-reports" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabReports">التقارير والتصدير</h2>
+              <div class="flex gap-2 no-print">
+                <button onclick="exportCSV()" class="bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Excel (CSV)</button>
+                <button onclick="window.print()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-xs font-bold">PDF / طباعة</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto mb-6">
+              <table class="w-full text-sm border border-gray-200">
+                <thead class="bg-gray-100 text-gray-700 text-xs">
+                  <tr><th class="py-2 px-3">الموظف</th><th class="py-2 px-3">المنجزة</th><th class="py-2 px-3">الجارية</th><th class="py-2 px-3">الوقت الكلي</th></tr>
+                </thead>
+                <tbody id="staffReportBody" class="divide-y divide-gray-200 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= STAFF VIEW ================= -->
+      <div id="staffView" class="hidden space-y-5">
+        <div class="bg-gradient-to-l from-indigo-900 to-blue-800 text-white p-5 rounded-2xl shadow flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-blue-200" data-i18n="staffWelcomeSub">واجهة تنفيذ المهام الخاصة بالموظف</p>
+            <h2 id="staffWelcomeName" class="text-xl font-extrabold mt-0.5"></h2>
+          </div>
+          <span class="bg-white/20 px-3 py-1.5 rounded-xl text-xs font-bold" data-i18n="execOnlyBadge">تنفيذ فقط</span>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-1 no-print">
+          <button onclick="switchStaffTab('tasks')" id="stab-tasks" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow">مهامي</button>
+          <button onclick="switchStaffTab('schedule')" id="stab-schedule" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">جدول العمل والإجازات</button>
+          <button onclick="switchStaffTab('chat')" id="stab-chat" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">دردشة الفريق (Chat)</button>
+          <button onclick="switchStaffTab('eval')" id="stab-eval" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">تقييماتي والنجوم ⭐</button>
+        </div>
+
+        <div id="sview-tasks">
+          <div id="staffDailyInstructionsCard" class="bg-gradient-to-l from-amber-50 to-white border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-extrabold text-amber-950">📢 التعليمات والمهام اليومية من المشرف</h3>
+              <span class="text-[10px] font-extrabold bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-full">الشاشة الرئيسية</span>
+            </div>
+            <div id="staffDailyInstructionsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+          <div id="staffTasksList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+        <div id="sview-schedule" class="hidden"><div id="staffScheduleContainer" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100"></div></div>
+        <div id="sview-chat" class="hidden"><div id="staffChatContainer" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"></div></div>
+        <div id="sview-eval" class="hidden"><div id="staffEvalContainer" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100"></div></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="taskModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-extrabold text-gray-900" data-i18n="modalTitle">إرسال مهمة عمل جديدة</h3>
+        <button onclick="closeTaskModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="thLocation">الموقع / الشقة / المرفق</label>
+          <input type="text" id="modalLocation" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-bold bg-gray-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="thType">نوع التنظيف / الحالة</label>
+          <select id="modalTaskType" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-semibold bg-white"></select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-gray-700" data-i18n="selectStaffLabel">اختيار الموظفين المكلفين</label>
+            <button type="button" onclick="selectAllStaff()" class="text-xs text-blue-700 font-bold hover:underline" data-i18n="selectAllBtn">تحديد الجميع</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="modalStaffCheckboxes"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="notesLabel">ملاحظات إضافية</label>
+          <input type="text" id="modalNotes" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="attachLabel">إرفاق صورة / فيديو / ملف توضيحي (اختياري)</label>
+          <input type="file" id="modalAttachment" accept="image/*,video/*,.pdf,.doc,.docx" class="w-full text-xs border border-dashed border-blue-400 rounded-xl p-2 bg-blue-50/40" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t">
+        <button onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100" data-i18n="cancelBtn">إلغاء</button>
+        <button onclick="submitNewTask()" class="bg-blue-900 hover:bg-blue-800 text-white px-5 py-2 rounded-xl text-xs font-bold shadow" data-i18n="sendTaskBtn">إرسال المهمة وإشعار الموظف</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="completeModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-extrabold text-emerald-900" data-i18n="completeModalTitle">تأكيد إنجاز المهمة وإرسال إثبات</h3>
+        <button onclick="closeCompleteModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="completeTaskId" />
+      <p id="completeTaskLoc" class="text-sm font-bold text-gray-800"></p>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="proofAttachLabel">إرفاق صورة أو فيديو أو ملف بعد الإنجاز (اختياري)</label>
+        <input type="file" id="completeAttachment" accept="image/*,video/*,.pdf,.doc,.docx" class="w-full text-xs border border-dashed border-emerald-500 rounded-xl p-3 bg-emerald-50/40" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="notesLabel">ملاحظة الموظف</label>
+        <input type="text" id="completeNote" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="closeCompleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600" data-i18n="cancelBtn">إلغاء</button>
+        <button onclick="confirmCompleteTask()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow" data-i18n="confirmDoneBtn">تأكيد الإنجاز ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mediaModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 relative space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="mediaModalTitle" class="text-sm font-extrabold">المرفق</h3>
+        <button onclick="closeMediaModal()" class="text-gray-600 font-bold text-lg">✕</button>
+      </div>
+      <div id="mediaModalBody" class="flex flex-col items-center justify-center max-h-[70vh] overflow-auto gap-3"></div>
+    </div>
+  </div>
+
+  <div id="staffDetailModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-3">
+          <div id="sdmAvatarWrap" class="staff-avatar-badge text-2xl w-12 h-12"></div>
+          <div>
+            <h3 id="sdmName" class="text-base font-extrabold text-gray-900"></h3>
+            <p id="sdmStatusBadge" class="text-[11px] font-bold mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStaffDetailModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-red-100 text-gray-700 hover:text-red-600 font-bold text-lg">✕</button>
+      </div>
+      <div id="sdmActivityBox" class="p-3.5 rounded-xl border bg-slate-50 space-y-2 text-xs"></div>
+      <div class="border-t pt-3 space-y-2.5">
+        <h4 class="text-xs font-extrabold text-blue-950">📋 توجيه مهمة جديدة مباشرة لهذا الموظف</h4>
+        <input type="text" id="sdmQuickLoc" placeholder="الموقع / رقم الشقة / المرفق" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-gray-50" />
+        <select id="sdmQuickType" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
+          <option value="تنظيف ومسح الأرض">تنظيف ومسح الأرض</option>
+          <option value="تنظيف الشقة وفقاً لطلب الزبون">تنظيف الشقة وفقاً لطلب الزبون</option>
+          <option value="تنظيف الشقة في حالة جيك ان (Check-in)">تنظيف الشقة في حالة جيك ان (Check-in)</option>
+          <option value="تنظيف الشقة في حالة جيك اوت (Check-out)">تنظيف الشقة في حالة جيك اوت (Check-out)</option>
+          <option value="تنظيف بالمكنسة الكهربائية">تنظيف بالمكنسة الكهربائية</option>
+          <option value="تنظيف الشقة بعد أعمال الصيانة">تنظيف الشقة بعد أعمال الصيانة</option>
+          <option value="تنظيف وتعقيم إضافي">تنظيف وتعقيم إضافي</option>
+        </select>
+        <input type="text" id="sdmQuickNote" placeholder="ملاحظة إضافية (اختياري)" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-gray-50" />
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="sendQuickTaskFromStaffModal()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow transition">إرسال وتوجيه المهمة الآن</button>
+          <button type="button" onclick="closeStaffDetailModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="changePassModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 id="cpmTitle" class="text-sm font-extrabold text-gray-900">تغيير الرقم السري</h3>
+        <button type="button" onclick="closeChangePassModal()" class="text-gray-500 hover:text-red-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="cpmUsername" />
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الظاهر</label>
+          <input type="text" id="cpmDisplayName" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-gray-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الرقم السري الجديد</label>
+          <input type="text" id="cpmNewPassword" placeholder="أدخل الرقم السري الجديد" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الملصق الشخصي</label>
+          <select id="cpmGender" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+            <option value="male">رجل 👨🏻</option>
+            <option value="female">امرأة 👩🏻</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="closeChangePassModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 bg-gray-100">إلغاء</button>
+        <button type="button" onclick="saveAccountEdit()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold hidden z-50"></div>
+
+  <script>
+    // ================= CONSTANTS & CONFIG =================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBRX5v6XFKVs-3YtL9poownMcut7FBxWAc",
+      authDomain: "shahan-tower-2026.firebaseapp.com",
+      databaseURL: "https://shahan-tower-2026-default-rtdb.firebaseio.com",
+      projectId: "shahan-tower-2026",
+      storageBucket: "shahan-tower-2026.firebasestorage.app",
+      messagingSenderId: "249618854939",
+      appId: "1:249618854939:web:b7e10db1ebd646800c34be",
+      measurementId: "G-F58193F95L"
+    };
+
+    const DEFAULT_ACCOUNTS = [
+      { username: "admin", password: "1234", name: "المشرف (هود)", role: "supervisor", gender: "male" },
+      { username: "sahil", password: "1111", name: "ساهل", role: "staff", gender: "male" },
+      { username: "burhan", password: "2222", name: "برهان", role: "staff", gender: "male" },
+      { username: "chira", password: "3333", name: "چرا", role: "staff", gender: "female" },
+      { username: "davin", password: "4444", name: "داڤين", role: "staff", gender: "female" }
+    ];
+
+    const MODEL_APTS = [301, 310, 1106, 1107, 1807, 1808];
+    const DAY_NAMES_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    const STD_CLEANING_TYPES = [
+      "تنظيف الشقة وفقاً لطلب الزبون", "تنظيف الشقة في حالة جيك ان (Check-in)",
+      "تنظيف الشقة في حالة جيك اوت (Check-out)", "تنظيف الشقة بعد أعمال الصيانة", "تنظيف خفيف"
+    ];
+    const MODEL_CLEANING_TYPES = [
+      "التنظيف الشامل بكل التفاصيل (شقة نموذجية)", "التنظيف الاعتيادي (شقة نموذجية)",
+      "مسح المعدات والأثاث ومسح الأرض تنظيف خفيف (شقة نموذجية)"
+    ];
+    const OFFICE_CLEANING_TYPES = ["تنظيف مكتب تجاري شامل", "تنظيف خفيف وإفراغ سلات المكتب", "تنظيف مكتب بعد الصيانة"];
+    const ROUTINE_FACILITIES = [
+      { id: "elev-1", title: "مصعد الضيوف رقم (1)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-2", title: "مصعد الضيوف رقم (2)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-3", title: "مصعد الضيوف رقم (3)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-srv", title: "المصعد الخدمي (Service Elevator)", category: "المصاعد", desc: "تنظيف وتطهير المصعد الخدمي بالكامل" },
+      { id: "elev-doors", title: "تنظيف أبواب المصاعد من الجهة الخارجية", category: "حسب الخطة", desc: "تلميع وتنظيف أبواب المصاعد الخارجية" },
+      { id: "stairs-fr", title: "سلالم الطوارئ وأبوابها (جهة القرية الفرنسية)", category: "سلالم الطوارئ", desc: "كنس ومسح الدرج وتنظيف الدرابزين والأبواب" },
+      { id: "stairs-city", title: "سلالم الطوارئ وأبوابها (جهة المدينة)", category: "سلالم الطوارئ", desc: "كنس ومسح الدرج وتنظيف الدرابزين والأبواب" },
+      { id: "trash", title: "إخلاء النفايات والكراتين في كل الطوابق", category: "يومي روتيني", desc: "جمع وإخراج النفايات والكراتين من غرف الخدمات" },
+      { id: "corridor-eq", title: "تنظيف معدات الممرات من الغبار", category: "يومي روتيني", desc: "مسح وإزالة الغبار عن طفايات الحريق وصناديق الخدمات" },
+      { id: "vacuum", title: "تنظيف الممرات بالمكنسة الكهربائية", category: "يومي", desc: "تنظيف كاربيت الممرات بالمكنسة الكهربائية" },
+      { id: "carpet-wash", title: "غسيل كاربيت الممرات بالجهاز الخاص", category: "حسب الخطة", desc: "غسيل وتنظيف عميق للكاربيت" }
+    ];
+
+    const I18N = {
+      ar: {
+        dir: "rtl", appTitle: "نظام إدارة التدبير الفندقي", loginSubtitle: "برج شاهان السكني والتجاري — تسجيل الدخول",
+        towerName: "برج شاهان", usernameLabel: "اسم المستخدم", passwordLabel: "الرقم السري (Password)",
+        loginError: "اسم المستخدم أو الرقم السري غير صحيح!", loginBtn: "دخول إلى النظام", logoutBtn: "خروج",
+        notificationsTitle: "الإشعارات والتنبيهات", markAllRead: "مسح الكل",
+        tabDashboard: "لوحة المتابعة والمهام", tabApartments: "الشقق السكنية (268)", tabModels: "النموذجية (6)",
+        tabOffices: "المكاتب (78)", tabFacilities: "المصاعد والمرافق", tabPlans: "الخطط", tabReports: "التقارير والتصدير",
+        kpiPending: "قيد الانتظار", kpiActive: "قيد التنفيذ", kpiDone: "المنجزة", kpiTotal: "إجمالي الوحدات",
+        liveStaffTitle: "المواقع المباشرة لفريق العمل الآن", newTaskBtn: "+ إرسال مهمة جديدة", tasksLogTitle: "سجل المهام والمرفقات",
+        filterAll: "الكل", filterPending: "انتظار", filterActive: "جاري", filterDone: "منجز",
+        thLocation: "الموقع", thType: "نوع المهمة", thStaff: "الموظفون", thStatus: "الحالة", thMedia: "المرفقات", thTime: "المدة", thActions: "إجراء",
+        staffWelcomeSub: "واجهة تنفيذ المهام الخاصة بالموظف", execOnlyBadge: "تنفيذ فقط",
+        modalTitle: "إرسال مهمة عمل جديدة", selectStaffLabel: "اختيار الموظفين المكلفين", selectAllBtn: "تحديد الجميع",
+        notesLabel: "ملاحظات إضافية", attachLabel: "إرفاق صورة / فيديو / ملف توضيحي (اختياري)", cancelBtn: "إلغاء",
+        sendTaskBtn: "إرسال المهمة وإشعار الموظف", completeModalTitle: "تأكيد إنجاز المهمة وإرسال إثبات",
+        proofAttachLabel: "إرفاق صورة أو فيديو أو ملف بعد الإنجاز (اختياري)", confirmDoneBtn: "تأكيد الإنجاز ✓"
+      },
+      en: {
+        dir: "ltr", appTitle: "Housekeeping Management System", loginSubtitle: "Shahan Tower — Sign In",
+        towerName: "Shahan Tower", usernameLabel: "Username", passwordLabel: "Password",
+        loginError: "Invalid username or password!", loginBtn: "Sign In", logoutBtn: "Logout",
+        notificationsTitle: "Notifications", markAllRead: "Clear All",
+        tabDashboard: "Dashboard & Tasks", tabApartments: "Apartments (268)", tabModels: "Model Apts (6)",
+        tabOffices: "Offices (78)", tabFacilities: "Elevators & Facilities", tabPlans: "Plans", tabReports: "Reports & Export",
+        kpiPending: "Pending", kpiActive: "In Progress", kpiDone: "Completed", kpiTotal: "Total Units",
+        liveStaffTitle: "Live Staff Locations Now", newTaskBtn: "+ Assign New Task", tasksLogTitle: "Tasks & Attachments Log",
+        filterAll: "All", filterPending: "Pending", filterActive: "Active", filterDone: "Done",
+        thLocation: "Location", thType: "Task Type", thStaff: "Staff", thStatus: "Status", thMedia: "Media", thTime: "Duration", thActions: "Action",
+        staffWelcomeSub: "Staff Task Execution Portal", execOnlyBadge: "Execution Only",
+        modalTitle: "Assign New Work Task", selectStaffLabel: "Select Assigned Staff", selectAllBtn: "Select All",
+        notesLabel: "Additional Notes", attachLabel: "Attach Photo / Video / File (Optional)", cancelBtn: "Cancel",
+        sendTaskBtn: "Send Task & Notify Staff", completeModalTitle: "Confirm Completion & Upload Proof",
+        proofAttachLabel: "Attach Photo, Video or File after finishing (Optional)", confirmDoneBtn: "Confirm Completed ✓"
+      },
+      ku_ba: {
+        dir: "rtl", appTitle: "سیستەمێ رێڤەبرنا پاقژکرنێ", loginSubtitle: "تاوەرێ شاهان — چوونە ژوور",
+        towerName: "تاوەرێ شاهان", usernameLabel: "ناڤێ بکارئینەری", passwordLabel: "پاسوۆرد (ژمارا نهێنی)",
+        loginError: "ناڤێ بکارئینەری یان پاسوۆرد خەلەتە!", loginBtn: "چوونە د سیستەمی دا", logoutBtn: "دەرکەفتن",
+        notificationsTitle: "ئاگەهداری", markAllRead: "ژێبرنا هەمیان",
+        tabDashboard: "پانێلا چاڤدێری و کاران", tabApartments: "شوقە (268)", tabModels: "شوقێن نموونەیی (6)",
+        tabOffices: "ئۆفیس (78)", tabFacilities: "مەسعەد و جهێن گشتی", tabPlans: "پلان", tabReports: "راپۆرت و دەرئێخستن",
+        kpiPending: "ل هیڤیێ", kpiActive: "بەردەوام", kpiDone: "تمام بووین", kpiTotal: "هەمی یەکە",
+        liveStaffTitle: "جهێ کارمەندان نۆکە", newTaskBtn: "+ هنارتنا کارەکێ نوی", tasksLogTitle: "تۆمارا کار و فایلان",
+        filterAll: "هەمی", filterPending: "ل هیڤیێ", filterActive: "بەردەوام", filterDone: "تمام بوو",
+        thLocation: "جهـ", thType: "جۆرێ کاری", thStaff: "کارمەند", thStatus: "رەوش", thMedia: "وێنە/فایل", thTime: "دەم", thActions: "کریار",
+        staffWelcomeSub: "رووکارێ بجهئینانا کاران بۆ کارمەندی", execOnlyBadge: "بتنێ بجهئینان",
+        modalTitle: "هنارتنا کارەکێ نوی", selectStaffLabel: "هەلبژارتنا کارمەندان", selectAllBtn: "هەلبژارتنا هەمیان",
+        notesLabel: "تێبینی", attachLabel: "زێدەکرنا وێنە / ڤیدیۆ / فایل (ئارەزوومەندانە)", cancelBtn: "هەلوەشاندن",
+        sendTaskBtn: "هنارتنا کاری و ئاگەهداری", completeModalTitle: "تمامکرنا کاری و هنارتنا بەلگەی",
+        proofAttachLabel: "وێنە یان ڤیدیۆ پشتی تمامبوونێ (ئارەزوومەندانە)", confirmDoneBtn: "تمام بوو ✓"
+      },
+      ku_so: {
+        dir: "rtl", appTitle: "سیستەمی بەڕێوەبردنی پاککردنەوە", loginSubtitle: "تاوەری شاهان — چوونەژوورەوە",
+        towerName: "تاوەری شاهان", usernameLabel: "ناوی بەکارهێنەر", passwordLabel: "وشەی نهێنی",
+        loginError: "ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە!", loginBtn: "چوونەژوورەوە", logoutBtn: "چوونەدەرەوە",
+        notificationsTitle: "ئاگادارکردنەوەکان", markAllRead: "سڕینەوەی هەمووی",
+        tabDashboard: "داشبۆرد و ئەرکەکان", tabApartments: "شوقەکان (268)", tabModels: "شوقە نموونەییەکان (6)",
+        tabOffices: "ئۆفیسەکان (78)", tabFacilities: "مەسعەد و بەشەکان", tabPlans: "پلانەکان", tabReports: "ڕاپۆرت و دەرهێنان",
+        kpiPending: "چاوەڕێکراو", kpiActive: "لە جێبەجێکردندایە", kpiDone: "تەواوبوو", kpiTotal: "کۆی یەکەکان",
+        liveStaffTitle: "شوێنی ڕاستەوخۆی کارمەندان ئێستا", newTaskBtn: "+ ناردنی ئەرکی نوێ", tasksLogTitle: "تۆماری ئەرک و هاوپێچەکان",
+        filterAll: "هەمووی", filterPending: "چاوەڕێ", filterActive: "بەردەوام", filterDone: "تەواو",
+        thLocation: "شوێن", thType: "جۆری ئەرک", thStaff: "کارمەند", thStatus: "دۆخ", thMedia: "هاوپێچ", thTime: "ماوە", thActions: "کردار",
+        staffWelcomeSub: "ڕووکاری جێبەجێکردنی ئەرک بۆ کارمەند", execOnlyBadge: "تەنها جێبەجێکردن",
+        modalTitle: "ناردنی ئەرکێکی نوێ", selectStaffLabel: "هەڵبژاردنی کارمەندان", selectAllBtn: "هەڵبژاردنی هەمووی",
+        notesLabel: "تێبینی زیاتر", attachLabel: "هاوپێچکردنی وێنە / ڤیدیۆ / فایل (ئارەزوومەندانە)", cancelBtn: "پاشگەزبوونەوە",
+        sendTaskBtn: "ناردنی ئەرک و ئاگادارکردنەوە", completeModalTitle: "تەواوکردنی ئەرک و ناردنی بەڵگە",
+        proofAttachLabel: "هاوپێچکردنی وێنە یان ڤیدیۆ دوای تەواوکردن (ئارەزوومەندانە)", confirmDoneBtn: "پشتڕاستکردنەوەی تەواوبوون ✓"
+      }
+    };
+
+    function buildAllUnits() {
+      const units = [];
+      for (let f = 2; f <= 26; f++) {
+        for (let i = 1; i <= 10; i++) {
+          const num = f * 100 + i;
+          const spec = (i === 1 || i === 6) ? "غرفة وصالة ومطبخ، حمام، بلكون"
+            : (i === 3 || i === 4 || i === 8 || i === 9) ? "غرفتين وصالة ومطبخ، ٢ حمام، بلكون"
+            : (i === 10) ? "٣ غرف وصالة ومطبخ، ٣ حمام، ٣ بلكونات"
+            : "٣ غرف وصالة ومطبخ، ٣ حمام، ٢ بلكونات";
+          units.push({ number: num, floor: f, type: "apartment", isModel: MODEL_APTS.includes(num), tag: MODEL_APTS.includes(num) ? "نموذجية" : "سكنية", spec });
+        }
+      }
+      for (let i = 1; i <= 6; i++) units.push({ number: 2700 + i, floor: 27, type: "apartment", isModel: false, tag: "طابق 27", spec: "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      for (let i = 1; i <= 6; i++) {
+        const num = 2800 + i;
+        const isD = (num === 2802 || num === 2805);
+        units.push({ number: num, floor: 28, type: "apartment", isModel: false, tag: isD ? "دوبلكس (4+1)" : "طابق 28", spec: isD ? "شقة دوبلكس من طابقين (4+1)" : "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      }
+      for (let i = 1; i <= 4; i++) units.push({ number: 2900 + i, floor: 29, type: "apartment", isModel: false, tag: "طابق 29", spec: "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      [4201, 4202].forEach(num => units.push({ number: num, floor: 42, type: "apartment", isModel: false, tag: "بنتهاوس", spec: "بنتهاوس فاخر - الطابق ٤٢" }));
+      for (let f = 34; f <= 39; f++) {
+        for (let i = 1; i <= 13; i++) units.push({ number: f * 100 + i, floor: f, type: "office", isModel: false, tag: "مكتب", spec: `مكتب شركة تجارية - الطابق ${f}` });
+      }
+      return units;
+    }
+
+    const ALL_UNITS = buildAllUnits();
+
+    // ================= STATE =================
+    let currentLang = localStorage.getItem("shahan_lang") || "ar";
+    let currentUser = JSON.parse(localStorage.getItem("shahan_user") || "null");
+    let managedAccounts = JSON.parse(localStorage.getItem("shahan_accounts_v1") || "null") || [...DEFAULT_ACCOUNTS];
+    let STAFF_LIST = managedAccounts.filter(a => a.role === "staff").map(a => a.name);
+    let tasks = JSON.parse(localStorage.getItem("shahan_tasks_v3") || "[]");
+    let notifications = JSON.parse(localStorage.getItem("shahan_notifs_v3") || "[]");
+    let chatMessages = JSON.parse(localStorage.getItem("shahan_chat_v1") || "[]");
+    let dailyInstructions = JSON.parse(localStorage.getItem("shahan_daily_inst_v1") || "[]");
+    let evalScores = JSON.parse(localStorage.getItem("shahan_eval_v1") || "{}");
+    let plans = JSON.parse(localStorage.getItem("shahan_plans_v3") || "null") || [
+      { day: "السبت", type: "يومية", scope: "طوابق 2 - 15", task: "مكنسة كهربائية للممرات", staff: "ساهل" },
+      { day: "الأحد", type: "يومية", scope: "طوابق 16 - 29 و 42", task: "مكنسة كهربائية للممرات", staff: "برهان" },
+      { day: "الإثنين", type: "أسبوعية", scope: "المكاتب (34 - 39)", task: "تنظيف أبواب المصاعد الخارجية", staff: "چرا" }
+    ];
+    let scheduleData = JSON.parse(localStorage.getItem("shahan_schedule_v1") || "null");
+    let currentTaskFilter = "all";
+    let knownNotifIds = new Set(notifications.map(n => n.id));
+    let navHistory = [];
+    let currentActiveTab = "dashboard";
+    let selectedModalStaffName = null;
+
+    // Voice Recorder State
+    let mediaRecorder = null, voiceStream = null, voiceChunks = [], voiceTimerInterval = null;
+    let voiceSeconds = 0, voiceState = "idle", voiceBlobUrl = null;
+
+    // Firebase Sync
+    let cloudDb = null, isCloudConnected = false;
+
+    function getCurrentWeekKey() {
+      const d = new Date(), sat = new Date(d);
+      sat.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+      return sat.toISOString().slice(0, 10);
+    }
+    const DEFAULT_OFF_DAYS = { "المشرف (هود)": 5, "ساهل": 5, "برهان": 3, "چرا": 5, "داڤين": 5 };
+    if (!scheduleData || scheduleData.weekKey !== getCurrentWeekKey()) {
+      scheduleData = { weekKey: getCurrentWeekKey(), offDays: { ...DEFAULT_OFF_DAYS } };
+      localStorage.setItem("shahan_schedule_v1", JSON.stringify(scheduleData));
+    }
+
+    // ================= CLOUD STORAGE SYNC (CLEAN, NO MONKEY-PATCHING) =================
+    function syncSave(key, path, data) {
+      localStorage.setItem(key, JSON.stringify(data));
+      if (isCloudConnected && cloudDb && path) {
+        try { cloudDb.ref(path).set(data); } catch (e) { console.warn("Cloud sync error:", e); }
+      }
+    }
+
+    function updateCloudBadge(online) {
+      const badge = document.getElementById("cloudSyncBadge");
+      if (!badge) return;
+      if (online) {
+        badge.textContent = "🟢 متصل سحابياً";
+        badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-emerald-500/20 text-emerald-200 border-emerald-400/50 whitespace-nowrap";
+      } else {
+        badge.textContent = "🟡 وضع محلي";
+        badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-amber-500/20 text-amber-200 border-amber-400/50 whitespace-nowrap";
+      }
+    }
+
+    function initFirebaseSync() {
+      if (!FIREBASE_CONFIG.databaseURL || typeof firebase === "undefined") { updateCloudBadge(false); return; }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        cloudDb = firebase.database();
+        isCloudConnected = true;
+        updateCloudBadge(true);
+
+        cloudDb.ref("shahan/tasks").on("value", s => {
+          const val = s.val();
+          if (val) {
+            tasks = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            localStorage.setItem("shahan_tasks_v3", JSON.stringify(tasks));
+            renderDashboard(); renderStaffView(); renderReports();
+          }
+        });
+        cloudDb.ref("shahan/chat").on("value", s => {
+          const val = s.val();
+          if (val) {
+            chatMessages = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (a.id || 0) - (b.id || 0));
+            localStorage.setItem("shahan_chat_v1", JSON.stringify(chatMessages));
+            renderChatUI();
+          }
+        });
+        cloudDb.ref("shahan/notifications").on("value", s => {
+          const val = s.val();
+          if (val) {
+            const parsed = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            const myTarget = currentUser ? (currentUser.role === "supervisor" ? "supervisor" : currentUser.name) : "";
+            let hasNew = false;
+            parsed.forEach(n => {
+              if (!knownNotifIds.has(n.id)) {
+                knownNotifIds.add(n.id);
+                if (myTarget && n.target === myTarget && !n.read) hasNew = true;
+              }
+            });
+            notifications = parsed;
+            localStorage.setItem("shahan_notifs_v3", JSON.stringify(notifications));
+            renderNotifications();
+            if (hasNew) triggerAlertEffects();
+          }
+        });
+        cloudDb.ref("shahan/schedule").on("value", s => { if (s.val()) { scheduleData = s.val(); localStorage.setItem("shahan_schedule_v1", JSON.stringify(scheduleData)); renderSchedule(); } });
+        cloudDb.ref("shahan/eval").on("value", s => { if (s.val()) { evalScores = s.val(); localStorage.setItem("shahan_eval_v1", JSON.stringify(evalScores)); renderEvaluations(); } });
+        cloudDb.ref("shahan/dailyInstructions").on("value", s => {
+          const val = s.val();
+          if (val) {
+            dailyInstructions = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            localStorage.setItem("shahan_daily_inst_v1", JSON.stringify(dailyInstructions));
+            renderDailyInstructions();
+          }
+        });
+        cloudDb.ref("shahan/accounts").on("value", s => {
+          const val = s.val();
+          if (val) {
+            managedAccounts = Array.isArray(val) ? val : Object.values(val);
+            localStorage.setItem("shahan_accounts_v1", JSON.stringify(managedAccounts));
+            syncStaffListFromAccounts(); renderTeamManagement(); renderDashboard();
+          }
+        });
+      } catch (e) { console.warn("Firebase init error:", e); updateCloudBadge(false); }
+    }
+
+    // ================= HELPERS =================
+    function getStaffSticker(name) {
+      const acc = managedAccounts.find(a => a.name === name);
+      return (acc?.gender === "female") ? "👩🏻‍💼" : "👨🏻‍💼";
+    }
+
+    function getWorkAnimationHTML(taskType = "", status = "idle") {
+      if (status === "paused") return `<span class="work-anim-wrap text-base" title="في استراحة">☕</span>`;
+      if (status !== "in_progress") return `<span class="work-anim-wrap text-sm opacity-70" title="متاح">✅</span>`;
+      const txt = String(taskType).toLowerCase();
+      if (txt.includes("مكنسة") || txt.includes("كاربيت") || txt.includes("vacuum")) return `<span class="work-anim-wrap"><span class="anim-vacuum text-base">🔌</span></span>`;
+      if (txt.includes("صيانة") || txt.includes("maintenance")) return `<span class="work-anim-wrap"><span class="anim-wrench text-base">🔧</span></span>`;
+      if (txt.includes("تعقيم") || txt.includes("تلميع") || txt.includes("مرايا") || txt.includes("مصعد")) return `<span class="work-anim-wrap"><span class="anim-polish text-base">✨</span></span>`;
+      return `<span class="work-anim-wrap"><span class="anim-mop text-base">🧹</span></span>`;
+    }
+
+    function formatDurationMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function getActiveWorkSeconds(t) {
+      if (!t.startedTimestamp) return 0;
+      const endRef = t.status === "completed" ? (t.completedTimestamp || Date.now()) : (t.status === "paused" && t.pausedAtTimestamp ? t.pausedAtTimestamp : Date.now());
+      return Math.max(1, Math.floor((endRef - t.startedTimestamp - (t.totalPausedMs || 0)) / 1000));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    function triggerAlertEffects() {
+      try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 400]); } catch {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const play = (freq, start, dur) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = "triangle"; osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+          gain.gain.setValueAtTime(0.35, ctx.currentTime + start);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + start); osc.stop(ctx.currentTime + start + dur);
+        };
+        play(784, 0, 0.2); play(1046.5, 0.22, 0.35);
+      } catch {}
+    }
+
+    function syncStaffListFromAccounts() {
+      STAFF_LIST = managedAccounts.filter(a => a.role === "staff").map(a => a.name);
+      const cbBox = document.getElementById("modalStaffCheckboxes");
+      if (cbBox) {
+        cbBox.innerHTML = STAFF_LIST.map(name => `
+          <label class="flex items-center gap-2 p-2 border rounded-xl cursor-pointer hover:bg-blue-50">
+            <input type="checkbox" name="staffCb" value="${name}" class="w-4 h-4" />
+            <span class="text-base">${getStaffSticker(name)}</span>
+            <span class="font-bold text-xs">${name}</span>
+          </label>
+        `).join("");
+      }
+    }
+
+    // ================= LANGUAGE & CLOCK =================
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("shahan_lang", lang);
+      const dict = I18N[lang];
+      document.documentElement.dir = dict.dir;
+      document.documentElement.lang = lang.startsWith("ku") ? "ku" : lang;
+      document.getElementById("headerLangSelect").value = lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.className = btn.getAttribute("data-lang") === lang
+          ? "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-blue-900 text-white border-blue-900"
+          : "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-gray-100 text-gray-700 border-gray-300";
+      });
+    }
+
+    function updateHeaderClockAndTimers() {
+      const now = new Date();
+      const locale = currentLang === "en" ? "en-US" : "ar-IQ";
+      const timeStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+      const dateStr = now.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      ["liveClock", "liveClockMob"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = timeStr; });
+      ["liveDateDay", "liveDateDayMob"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = dateStr; });
+
+      document.querySelectorAll("[data-task-timer]").forEach(el => {
+        const t = tasks.find(x => Number(x.id) === Number(el.getAttribute("data-task-timer")));
+        if (!t) return;
+        if (t.status === "in_progress") el.textContent = formatDurationMMSS(getActiveWorkSeconds(t));
+        else if (t.status === "paused") el.textContent = `⏸ استراحة (${formatDurationMMSS(Math.max(0, Math.floor((Date.now() - (t.pausedAtTimestamp || Date.now())) / 1000)))})`;
+      });
+      const recTimerEl = document.getElementById("voiceRecTimer");
+      if (recTimerEl && voiceState === "recording") recTimerEl.textContent = formatDurationMMSS(voiceSeconds);
+    }
+
+    // ================= AUTH =================
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value.trim();
+      const found = managedAccounts.find(a => a.username.toLowerCase() === u && String(a.password) === p);
+      if (!found) { document.getElementById("loginError").classList.remove("hidden"); return; }
+      document.getElementById("loginError").classList.add("hidden");
+      currentUser = found;
+      localStorage.setItem("shahan_user", JSON.stringify(found));
+      applyUserView();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem("shahan_user");
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    }
+
+    function applyUserView() {
+      if (!currentUser) {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("mainApp").classList.add("hidden");
+        return;
+      }
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("currentUserBadge").textContent = currentUser.name;
+      if (currentUser.role === "supervisor") {
+        document.getElementById("supervisorNav").classList.remove("hidden");
+        document.getElementById("supervisorView").classList.remove("hidden");
+        document.getElementById("staffView").classList.add("hidden");
+      } else {
+        document.getElementById("supervisorNav").classList.add("hidden");
+        document.getElementById("supervisorView").classList.add("hidden");
+        document.getElementById("staffView").classList.remove("hidden");
+        document.getElementById("staffWelcomeName").textContent = currentUser.name;
+      }
+      renderAll();
+    }
+
+    // ================= NAVIGATION =================
+    function updateBackButtonUI() {
+      const btn = document.getElementById("globalBackBtn");
+      if (btn) btn.classList.toggle("hidden", navHistory.length === 0);
+    }
+
+    function switchTab(tabName) {
+      if (currentActiveTab && currentActiveTab !== tabName) {
+        navHistory.push({ type: "sup", tab: currentActiveTab });
+        if (navHistory.length > 20) navHistory.shift();
+      }
+      currentActiveTab = tabName;
+      ["dashboard", "apartments", "models", "offices", "facilities", "plans", "schedule", "chat", "eval", "team", "reports"].forEach(t => {
+        document.getElementById(`view-${t}`)?.classList.add("hidden");
+        document.getElementById(`tab-${t}`)?.classList.remove("tab-active");
+      });
+      document.getElementById(`view-${tabName}`)?.classList.remove("hidden");
+      document.getElementById(`tab-${tabName}`)?.classList.add("tab-active");
+      if (tabName === "chat") renderChatUI();
+      if (tabName === "schedule") renderSchedule();
+      if (tabName === "eval") renderEvaluations();
+      if (tabName === "team") renderTeamManagement();
+      updateBackButtonUI();
+    }
+
+    function switchStaffTab(tabName) {
+      if (currentActiveTab && currentActiveTab !== tabName) {
+        navHistory.push({ type: "staff", tab: currentActiveTab });
+        if (navHistory.length > 20) navHistory.shift();
+      }
+      currentActiveTab = tabName;
+      ["tasks", "schedule", "chat", "eval"].forEach(t => {
+        document.getElementById(`sview-${t}`)?.classList.add("hidden");
+        const b = document.getElementById(`stab-${t}`);
+        if (b) b.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border whitespace-nowrap";
+      });
+      document.getElementById(`sview-${tabName}`)?.classList.remove("hidden");
+      const active = document.getElementById(`stab-${tabName}`);
+      if (active) active.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow whitespace-nowrap";
+      if (tabName === "chat") renderChatUI();
+      if (tabName === "schedule") renderSchedule();
+      if (tabName === "eval") renderEvaluations();
+      updateBackButtonUI();
+    }
+
+    function goBackStep() {
+      const notifPanel = document.getElementById("notifPanel");
+      if (notifPanel && !notifPanel.classList.contains("hidden")) { notifPanel.classList.add("hidden"); return; }
+      for (const [id, fn] of [["taskModal", closeTaskModal], ["completeModal", closeCompleteModal], ["mediaModal", closeMediaModal], ["staffDetailModal", closeStaffDetailModal], ["changePassModal", closeChangePassModal]]) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains("hidden")) { fn(); return; }
+      }
+      if (navHistory.length === 0) return;
+      const prev = navHistory.pop();
+      currentActiveTab = prev.tab;
+      if (prev.type === "sup") {
+        ["dashboard", "apartments", "models", "offices", "facilities", "plans", "schedule", "chat", "eval", "team", "reports"].forEach(t => {
+          document.getElementById(`view-${t}`)?.classList.add("hidden");
+          document.getElementById(`tab-${t}`)?.classList.remove("tab-active");
+        });
+        document.getElementById(`view-${prev.tab}`)?.classList.remove("hidden");
+        document.getElementById(`tab-${prev.tab}`)?.classList.add("tab-active");
+      } else {
+        ["tasks", "schedule", "chat", "eval"].forEach(t => {
+          document.getElementById(`sview-${t}`)?.classList.add("hidden");
+          const b = document.getElementById(`stab-${t}`);
+          if (b) b.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border whitespace-nowrap";
+        });
+        document.getElementById(`sview-${prev.tab}`)?.classList.remove("hidden");
+        const active = document.getElementById(`stab-${prev.tab}`);
+        if (active) active.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow whitespace-nowrap";
+      }
+      updateBackButtonUI();
+    }
+
+    // ================= NOTIFICATIONS =================
+    function pushNotification(recipients, text, type = "task", refId = null) {
+      const now = new Date();
+      const fullTime = now.toLocaleDateString("ar-IQ", { weekday: "short", month: "short", day: "numeric" }) + " - " + now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      const senderTarget = currentUser ? (currentUser.role === "supervisor" ? "supervisor" : currentUser.name) : "";
+      let shouldAlertLocally = false;
+      [...new Set(recipients.filter(Boolean))].forEach(target => {
+        const nid = Date.now() + Math.floor(Math.random() * 100000);
+        notifications.unshift({ id: nid, target, text, type, refId, time: fullTime, read: false });
+        knownNotifIds.add(nid);
+        if (target === senderTarget) shouldAlertLocally = true;
+      });
+      if (notifications.length > 150) notifications = notifications.slice(0, 150);
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+      if (shouldAlertLocally) triggerAlertEffects();
+    }
+
+    function renderNotifications() {
+      if (!currentUser) return;
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      const myNotifs = notifications.filter(n => n.target === myTarget);
+      const unread = myNotifs.filter(n => !n.read).length;
+      const badge = document.getElementById("notifBadge");
+      if (badge) { badge.textContent = unread; badge.classList.toggle("hidden", unread === 0); }
+      const list = document.getElementById("notifList");
+      if (!list) return;
+      list.innerHTML = myNotifs.length === 0
+        ? `<p class="text-center text-gray-400 py-4">لا توجد إشعارات حالياً</p>`
+        : myNotifs.slice(0, 20).map(n => `
+          <div onclick="openNotificationTarget(${n.id})" class="p-3 rounded-xl border cursor-pointer transition hover:shadow-md ${n.read ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-300'}">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-bold text-gray-900 leading-snug">${n.text}</p>
+              ${!n.read ? '<span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0 mt-1"></span>' : ''}
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <p class="text-[10px] text-gray-500 font-semibold">${n.time}</p>
+              <span class="text-[10px] font-extrabold text-blue-800 bg-white px-2 py-0.5 rounded-lg border border-blue-200">فتح ←</span>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function openNotificationTarget(notifId) {
+      const n = notifications.find(x => x.id === notifId);
+      if (!n) return;
+      n.read = true;
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+      document.getElementById("notifPanel")?.classList.add("hidden");
+      if (!currentUser) return;
+      const highlight = (elId) => setTimeout(() => {
+        const el = document.getElementById(elId);
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("highlight-pulse"); void el.offsetWidth; el.classList.add("highlight-pulse"); }
+      }, 120);
+      if (n.type === "chat" || n.text.includes("الدردشة")) { currentUser.role === "supervisor" ? switchTab("chat") : switchStaffTab("chat"); highlight("chatMessagesBox"); }
+      else if (n.type === "schedule" || n.text.includes("الإجازات")) { currentUser.role === "supervisor" ? switchTab("schedule") : switchStaffTab("schedule"); }
+      else if (n.type === "eval" || n.text.includes("تقييم")) { currentUser.role === "supervisor" ? switchTab("eval") : switchStaffTab("eval"); }
+      else if (n.type === "instruction" || n.text.includes("تعليمات يومية")) {
+        if (currentUser.role === "supervisor") { switchTab("dashboard"); highlight("supDailyInstructionsList"); }
+        else { switchStaffTab("tasks"); highlight("staffDailyInstructionsCard"); }
+      } else {
+        if (currentUser.role === "supervisor") { switchTab("dashboard"); if (n.refId) highlight(`task-row-${n.refId}`); }
+        else { switchStaffTab("tasks"); if (n.refId) highlight(`staff-task-card-${n.refId}`); }
+      }
+    }
+
+    function toggleNotifications() { document.getElementById("notifPanel")?.classList.toggle("hidden"); renderNotifications(); }
+    function clearMyNotifications() {
+      if (!currentUser) return;
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      notifications = notifications.filter(n => n.target !== myTarget);
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+    }
+
+    // ================= MEDIA HELPER =================
+    function readFileAsDataURL(fileInput) {
+      return new Promise(resolve => {
+        if (!fileInput || !fileInput.files || !fileInput.files[0]) return resolve(null);
+        const file = fileInput.files[0];
+        if (file.size > 10 * 1024 * 1024) {
+          alert("حجم الملف أكبر من 10MB، سيتم حفظ اسمه فقط لضمان سرعة المزامنة.");
+          return resolve({ name: file.name, type: file.type, dataUrl: null });
+        }
+        const reader = new FileReader();
+        reader.onload = e => resolve({ name: file.name, type: file.type, dataUrl: e.target.result });
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openMediaModal(title, attachment) {
+      document.getElementById("mediaModalTitle").textContent = title + " - " + attachment.name;
+      const body = document.getElementById("mediaModalBody");
+      if (!attachment.dataUrl) body.innerHTML = `<p class="text-sm text-gray-600 p-4">تم إرفاق الملف: <b>${attachment.name}</b></p>`;
+      else if (attachment.type.startsWith("image/")) body.innerHTML = `<img src="${attachment.dataUrl}" class="max-h-[60vh] rounded-xl shadow" />`;
+      else if (attachment.type.startsWith("video/")) body.innerHTML = `<video src="${attachment.dataUrl}" controls class="max-h-[60vh] rounded-xl shadow w-full"></video>`;
+      else body.innerHTML = `<a href="${attachment.dataUrl}" download="${attachment.name}" class="bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold">تحميل الملف: ${attachment.name}</a>`;
+      document.getElementById("mediaModal").classList.remove("hidden"); document.getElementById("mediaModal").classList.add("flex");
+    }
+    function closeMediaModal() { document.getElementById("mediaModal").classList.add("hidden"); document.getElementById("mediaModal").classList.remove("flex"); }
+
+    // ================= DAILY INSTRUCTIONS =================
+    function publishDailyInstruction() {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      const title = (document.getElementById("dailyInstTitle")?.value || "").trim();
+      const body = (document.getElementById("dailyInstBody")?.value || "").trim();
+      if (!title && !body) { alert("يرجى كتابة عنوان أو نص التعليمات اليومية."); return; }
+      const now = new Date();
+      dailyInstructions.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        title: title || "تعليمات يومية", body, author: currentUser.name,
+        time: now.toLocaleDateString("ar-IQ", { weekday: "short", month: "short", day: "numeric" }) + " - " + now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })
+      });
+      syncSave("shahan_daily_inst_v1", "shahan/dailyInstructions", dailyInstructions);
+      document.getElementById("dailyInstTitle").value = ""; document.getElementById("dailyInstBody").value = "";
+      pushNotification(STAFF_LIST, `📢 تعليمات يومية جديدة: ${title || "تعليمات يومية"}`, "instruction");
+      renderDailyInstructions(); showToast("تم نشر التعليمات اليومية للموظفين ✓");
+    }
+
+    function deleteDailyInstruction(id) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      dailyInstructions = dailyInstructions.filter(x => Number(x.id) !== Number(id));
+      syncSave("shahan_daily_inst_v1", "shahan/dailyInstructions", dailyInstructions);
+      renderDailyInstructions();
+    }
+
+    function renderDailyInstructions() {
+      const supList = document.getElementById("supDailyInstructionsList");
+      const staffList = document.getElementById("staffDailyInstructionsList");
+      if (supList) {
+        supList.innerHTML = dailyInstructions.length ? dailyInstructions.map(d => `
+          <div class="border border-amber-200 bg-amber-50/70 rounded-xl p-3 flex items-start justify-between gap-2">
+            <div><p class="text-xs font-extrabold text-amber-950">${d.title}</p><p class="text-xs text-gray-700 mt-0.5">${d.body}</p><p class="text-[10px] text-gray-500 mt-1">${d.author} • ${d.time}</p></div>
+            <button type="button" onclick="deleteDailyInstruction(${d.id})" class="text-red-600 text-xs font-extrabold hover:underline shrink-0">حذف</button>
+          </div>
+        `).join("") : `<p class="text-xs text-gray-400 col-span-full">لم يتم نشر تعليمات يومية بعد.</p>`;
+      }
+      if (staffList) {
+        staffList.innerHTML = dailyInstructions.length ? dailyInstructions.map(d => `
+          <div class="bg-white border border-amber-200 rounded-xl p-3 shadow-xs">
+            <p class="text-xs font-extrabold text-amber-950">${d.title}</p><p class="text-xs text-gray-700 mt-1 leading-relaxed">${d.body}</p><p class="text-[10px] text-gray-400 mt-1.5">${d.time}</p>
+          </div>
+        `).join("") : `<p class="text-xs text-amber-800/70 col-span-full">لا توجد تعليمات إضافية من المشرف اليوم.</p>`;
+      }
+    }
+
+    // ================= TASKS =================
+    function openTaskModal(location = "", category = "apt") {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      document.getElementById("modalLocation").value = location;
+      document.getElementById("modalNotes").value = "";
+      document.getElementById("modalAttachment").value = "";
+      document.querySelectorAll("input[name='staffCb']").forEach(cb => cb.checked = false);
+      const opts = category === "model" ? MODEL_CLEANING_TYPES : category === "office" ? OFFICE_CLEANING_TYPES : category === "facility" ? ["تنفيذ المهمة بالكامل", "تنظيف وتعقيم إضافي"] : STD_CLEANING_TYPES;
+      document.getElementById("modalTaskType").innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join("");
+      document.getElementById("taskModal").classList.remove("hidden"); document.getElementById("taskModal").classList.add("flex");
+    }
+    function closeTaskModal() { document.getElementById("taskModal").classList.add("hidden"); document.getElementById("taskModal").classList.remove("flex"); }
+    function selectAllStaff() {
+      const cbs = document.querySelectorAll("input[name='staffCb']");
+      const allChecked = Array.from(cbs).every(c => c.checked);
+      cbs.forEach(c => c.checked = !allChecked);
+    }
+
+    async function submitNewTask() {
+      const location = document.getElementById("modalLocation").value.trim();
+      const taskType = document.getElementById("modalTaskType").value;
+      const notes = document.getElementById("modalNotes").value.trim();
+      const selectedStaff = Array.from(document.querySelectorAll("input[name='staffCb']:checked")).map(c => c.value.trim());
+      if (!location || selectedStaff.length === 0) { alert("يرجى تحديد الموقع واختيار موظف واحد على الأقل."); return; }
+      const attachment = await readFileAsDataURL(document.getElementById("modalAttachment"));
+      const newTask = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        date: new Date().toLocaleDateString("ar-IQ"), location, taskType, notes, assignees: selectedStaff,
+        status: "pending", createdAt: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),
+        startedAt: null, startedTimestamp: null, completedAt: null, durationText: null, durationSeconds: 0,
+        completedBy: null, supervisorAttachment: attachment, staffAttachment: null, staffNote: "", totalPausedMs: 0
+      };
+      tasks.unshift(newTask);
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(selectedStaff, `📋 مهمة جديدة: ${location} (${taskType})`, "task", newTask.id);
+      renderDashboard(); renderStaffView(); closeTaskModal();
+      showToast("تم إرسال المهمة بنجاح إلى: " + selectedStaff.join("، "));
+    }
+
+    function startTask(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || !currentUser) return;
+      t.status = "in_progress"; t.startedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.startedTimestamp = Date.now(); t.activeStaff = currentUser.name; t.totalPausedMs = 0;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `⏳ بدأ ${currentUser.name} تنفيذ المهمة: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast("▶️ تم بدء تنفيذ المهمة واحتساب الوقت الآن");
+    }
+
+    function pauseTaskForBreak(taskId) {
+      if (!currentUser) return;
+      const reason = prompt("سبب الاستراحة (مثال: وقت الأكل، راحة قصيرة):") || "استراحة";
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || t.status !== "in_progress") return;
+      t.status = "paused"; t.pausedAtTimestamp = Date.now(); t.breakReason = reason.trim();
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `⏸ أخذ ${currentUser.name} استراحة (${t.breakReason}) في: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast(`⏸ تم إيقاف عداد العمل مؤقتاً (${t.breakReason})`);
+    }
+
+    function resumeTaskFromBreak(taskId) {
+      if (!currentUser) return;
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || t.status !== "paused") return;
+      t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, Date.now() - (t.pausedAtTimestamp || Date.now()));
+      t.pausedAtTimestamp = null; t.status = "in_progress"; t.activeStaff = currentUser.name;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `▶️ عاد ${currentUser.name} لاستئناف العمل في: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast("▶️ تم استئناف العمل واحتساب الوقت الفعلي");
+    }
+
+    function quickFinishTask(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || !currentUser) return;
+      const now = Date.now();
+      if (t.status === "paused" && t.pausedAtTimestamp) { t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, now - t.pausedAtTimestamp); t.pausedAtTimestamp = null; }
+      const diffSec = getActiveWorkSeconds({ ...t, status: "completed", completedTimestamp: now });
+      t.status = "completed"; t.completedTimestamp = now;
+      t.completedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.durationSeconds = diffSec; t.durationText = `${Math.floor(diffSec / 60)} د ${diffSec % 60} ث`; t.completedBy = currentUser.name;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `✅ تم إنجاز المهمة: ${t.location} بواسطة ${currentUser.name} (${t.durationText})`, "task_done", t.id);
+      renderDashboard(); renderStaffView(); renderReports(); showToast(`⏹ تم إنهاء المهمة (${t.durationText}) وإشعار المشرف!`);
+    }
+
+    function openCompleteModal(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t) return;
+      document.getElementById("completeTaskId").value = taskId;
+      document.getElementById("completeTaskLoc").textContent = "📍 " + t.location;
+      document.getElementById("completeAttachment").value = ""; document.getElementById("completeNote").value = "";
+      document.getElementById("completeModal").classList.remove("hidden"); document.getElementById("completeModal").classList.add("flex");
+    }
+    function closeCompleteModal() { document.getElementById("completeModal").classList.add("hidden"); document.getElementById("completeModal").classList.remove("flex"); }
+
+    async function confirmCompleteTask() {
+      const t = tasks.find(x => Number(x.id) === Number(document.getElementById("completeTaskId").value));
+      if (!t || !currentUser) return;
+      const attachment = await readFileAsDataURL(document.getElementById("completeAttachment"));
+      const note = document.getElementById("completeNote").value.trim();
+      const now = Date.now();
+      if (t.status === "paused" && t.pausedAtTimestamp) { t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, now - t.pausedAtTimestamp); t.pausedAtTimestamp = null; }
+      const diffSec = getActiveWorkSeconds({ ...t, status: "completed", completedTimestamp: now });
+      t.status = "completed"; t.completedTimestamp = now;
+      t.completedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.durationSeconds = diffSec; t.durationText = `${Math.floor(diffSec / 60)} د ${diffSec % 60} ث`; t.completedBy = currentUser.name;
+      if (attachment) t.staffAttachment = attachment; if (note) t.staffNote = note;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `✅ تم إنجاز المهمة مع مرفق: ${t.location} بواسطة ${currentUser.name} (${t.durationText})`, "task_done", t.id);
+      closeCompleteModal(); renderDashboard(); renderStaffView(); renderReports();
+      showToast(`⏹ تم إيقاف الوقت وإرسال إثبات الإنجاز للمشرف (${t.durationText}) ✓`);
+    }
+
+    function deleteTask(id) {
+      if (!confirm("حذف المهمة؟")) return;
+      tasks = tasks.filter(t => Number(t.id) !== Number(id));
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      renderDashboard(); renderStaffView(); renderReports();
+    }
+    function filterTasks(s) { currentTaskFilter = s; renderDashboard(); }
+
+    // ================= DASHBOARD & STAFF DETAIL MODAL =================
+    function openStaffDetailModal(name) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      selectedModalStaffName = name;
+      const active = tasks.find(t => (t.status === "in_progress" || t.status === "paused") && (t.activeStaff === name || t.assignees.includes(name)));
+      const pendingList = tasks.filter(t => t.status === "pending" && t.assignees.includes(name));
+      document.getElementById("sdmAvatarWrap").innerHTML = getStaffSticker(name);
+      document.getElementById("sdmName").textContent = name;
+      const statusBadge = document.getElementById("sdmStatusBadge");
+      const actBox = document.getElementById("sdmActivityBox");
+      if (!active) {
+        statusBadge.textContent = "🟢 متوفر حالياً"; statusBadge.className = "text-[11px] font-extrabold text-emerald-700";
+        actBox.innerHTML = `<p class="font-bold text-gray-700">لا توجد مهمة جارية حالياً.</p><p class="text-gray-500">مهام قيد الانتظار: <b>${pendingList.length}</b></p>`;
+      } else if (active.status === "paused") {
+        statusBadge.textContent = "⏸ في استراحة"; statusBadge.className = "text-[11px] font-extrabold text-amber-700";
+        actBox.innerHTML = `<div class="flex items-center justify-between gap-2"><div><p class="font-extrabold text-amber-900">📍 ${active.location}</p><p class="text-gray-700">${active.taskType}</p>${active.breakReason ? `<p class="text-amber-800 font-bold mt-1">☕ السبب: ${active.breakReason}</p>` : ""}</div>${getWorkAnimationHTML(active.taskType, "paused")}</div><p class="font-mono font-bold text-amber-700" data-task-timer="${active.id}">⏸ استراحة</p>`;
+      } else {
+        statusBadge.textContent = "🔵 مشغول (يعمل الآن)"; statusBadge.className = "text-[11px] font-extrabold text-blue-700";
+        actBox.innerHTML = `<div class="flex items-center justify-between gap-2"><div><p class="font-extrabold text-blue-950">📍 ${active.location}</p><p class="text-gray-700">${active.taskType}</p></div>${getWorkAnimationHTML(active.taskType, "in_progress")}</div><p class="font-mono font-bold text-blue-700" data-task-timer="${active.id}">${formatDurationMMSS(getActiveWorkSeconds(active))}</p>`;
+      }
+      document.getElementById("sdmQuickLoc").value = ""; document.getElementById("sdmQuickNote").value = "";
+      document.getElementById("staffDetailModal").classList.remove("hidden"); document.getElementById("staffDetailModal").classList.add("flex");
+    }
+    function closeStaffDetailModal() { document.getElementById("staffDetailModal").classList.add("hidden"); document.getElementById("staffDetailModal").classList.remove("flex"); }
+
+    function sendQuickTaskFromStaffModal() {
+      if (!selectedModalStaffName) return;
+      const location = document.getElementById("sdmQuickLoc").value.trim();
+      if (!location) { alert("يرجى كتابة الموقع أو رقم الشقة."); return; }
+      const taskType = document.getElementById("sdmQuickType").value;
+      const notes = document.getElementById("sdmQuickNote").value.trim();
+      const newTask = {
+        id: Date.now() + Math.floor(Math.random() * 1000), date: new Date().toLocaleDateString("ar-IQ"),
+        location, taskType, notes, assignees: [selectedModalStaffName], status: "pending",
+        createdAt: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),
+        startedAt: null, startedTimestamp: null, completedAt: null, durationText: null, durationSeconds: 0,
+        completedBy: null, supervisorAttachment: null, staffAttachment: null, staffNote: "", totalPausedMs: 0
+      };
+      tasks.unshift(newTask);
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification([selectedModalStaffName], `📋 مهمة جديدة: ${location} (${taskType})`, "task", newTask.id);
+      closeStaffDetailModal(); renderDashboard(); renderStaffView();
+      showToast(`تم توجيه المهمة مباشرة إلى ${selectedModalStaffName} ✓`);
+    }
+
+    function renderDashboard() {
+      document.getElementById("kpi-pending").textContent = tasks.filter(t => t.status === "pending").length;
+      document.getElementById("kpi-active").textContent = tasks.filter(t => t.status === "in_progress" || t.status === "paused").length;
+      document.getElementById("kpi-done").textContent = tasks.filter(t => t.status === "completed").length;
+
+      document.getElementById("liveStaffGrid").innerHTML = STAFF_LIST.map(name => {
+        const active = tasks.find(t => (t.status === "in_progress" || t.status === "paused") && (t.activeStaff === name || t.assignees.includes(name)));
+        const pending = tasks.filter(t => t.status === "pending" && t.assignees.includes(name)).length;
+        const sticker = getStaffSticker(name);
+        if (!active) {
+          return `<div onclick="openStaffDetailModal('${name}')" class="cursor-pointer border border-gray-200 hover:border-blue-400 bg-gray-50 hover:bg-blue-50/40 rounded-2xl p-3.5 transition shadow-sm">
+            <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="staff-avatar-badge">${sticker}</span><span class="font-extrabold text-sm text-gray-900">${name}</span></div><span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">متاح</span></div>
+            <p class="text-xs text-amber-700 font-bold mt-2">انتظار: ${pending} • اضغط للتوجيه</p>
+          </div>`;
+        }
+        const isPaused = active.status === "paused";
+        return `<div onclick="openStaffDetailModal('${name}')" class="cursor-pointer border-2 ${isPaused ? 'border-amber-400 bg-amber-50/70' : 'border-blue-500 bg-blue-50/60'} rounded-2xl p-3.5 transition shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="staff-avatar-badge">${sticker}</span><span class="font-extrabold text-sm text-gray-900">${name}</span></div><div class="flex items-center gap-1">${getWorkAnimationHTML(active.taskType, active.status)}<span class="text-[10px] ${isPaused ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'} px-2 py-0.5 rounded-full font-bold">${isPaused ? 'استراحة' : 'يعمل'}</span></div></div>
+          <p class="text-xs font-bold text-gray-900 mt-2">📍 ${active.location}</p>
+          ${isPaused && active.breakReason ? `<p class="text-[11px] text-amber-800 font-bold mt-0.5">☕ ${active.breakReason}</p>` : `<p class="text-[11px] text-gray-600 truncate">${active.taskType}</p>`}
+          <p class="text-xs font-mono font-bold ${isPaused ? 'text-amber-700' : 'text-blue-700'} mt-1" data-task-timer="${active.id}">${isPaused ? '⏸ استراحة' : formatDurationMMSS(getActiveWorkSeconds(active))}</p>
+        </div>`;
+      }).join("");
+
+      const filtered = tasks.filter(t => currentTaskFilter === "all" || (currentTaskFilter === "in_progress" ? (t.status === "in_progress" || t.status === "paused") : t.status === currentTaskFilter));
+      document.getElementById("tasksTableBody").innerHTML = filtered.map(t => {
+        const mediaBtns = [];
+        if (t.supervisorAttachment) mediaBtns.push(`<button onclick='openMediaModal("مرفق المشرف", ${JSON.stringify(t.supervisorAttachment)})' class="text-[11px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">مرفق أمر</button>`);
+        if (t.staffAttachment) mediaBtns.push(`<button onclick='openMediaModal("إثبات الموظف", ${JSON.stringify(t.staffAttachment)})' class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">إثبات إنجاز</button>`);
+        const statusLabel = t.status === "completed" ? "منجز ✓" : t.status === "paused" ? "استراحة ⏸" : t.status === "in_progress" ? "جاري" : "انتظار";
+        const statusColor = t.status === "completed" ? "text-emerald-700" : t.status === "paused" ? "text-amber-700" : t.status === "in_progress" ? "text-blue-700" : "text-amber-600";
+        return `<tr id="task-row-${t.id}" class="hover:bg-gray-50 text-xs transition">
+          <td class="py-3 px-2 font-extrabold">${t.location}</td><td class="py-3 px-2">${t.taskType}</td>
+          <td class="py-3 px-2 font-bold text-indigo-900">${t.assignees.map(n => `${getStaffSticker(n)} ${n}`).join("، ")}</td>
+          <td class="py-3 px-2 font-bold ${statusColor}">${statusLabel}</td>
+          <td class="py-3 px-2 flex flex-wrap justify-center gap-1">${mediaBtns.join("") || "-"}</td>
+          <td class="py-3 px-2">${t.durationText || ((t.status === "in_progress" || t.status === "paused") ? `<span data-task-timer="${t.id}" class="font-mono font-bold text-blue-700"></span>` : "-")}</td>
+          <td class="py-3 px-2"><button onclick="deleteTask(${t.id})" class="text-red-500 font-bold">حذف</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" class="py-6 text-gray-400">—</td></tr>`;
+    }
+
+    function renderStaffView() {
+      if (!currentUser || currentUser.role !== "staff") return;
+      renderDailyInstructions();
+      const myTasks = tasks.filter(t => t.assignees.includes(currentUser.name));
+      document.getElementById("staffTasksList").innerHTML = myTasks.map(t => `
+        <div id="staff-task-card-${t.id}" class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex justify-between text-xs text-gray-400"><span>${t.createdAt}</span><span class="font-bold text-indigo-800">${t.assignees.join("، ")}</span></div>
+            <h3 class="text-lg font-extrabold mt-2">📍 ${t.location}</h3>
+            <p class="text-sm text-gray-700 mt-1">${t.taskType}</p>
+            ${t.notes ? `<p class="text-xs bg-amber-50 text-amber-900 p-2 rounded-lg mt-2">📝 ${t.notes}</p>` : ""}
+            ${t.supervisorAttachment ? `<button onclick='openMediaModal("مرفق المشرف", ${JSON.stringify(t.supervisorAttachment)})' class="mt-2 text-xs bg-blue-100 text-blue-900 font-bold px-3 py-1 rounded-lg">📎 عرض مرفق المشرف</button>` : ""}
+          </div>
+          ${t.status === "pending"
+            ? `<button type="button" onclick="startTask(${t.id})" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold py-3 rounded-xl text-sm shadow transition">▶️ بدء المهمة وحساب الوقت</button>`
+            : t.status === "in_progress"
+            ? `<div class="space-y-2"><div class="text-center font-mono text-lg font-extrabold text-blue-800 bg-blue-50 border border-blue-200 py-2 rounded-xl" data-task-timer="${t.id}">${formatDurationMMSS(getActiveWorkSeconds(t))}</div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="pauseTaskForBreak(${t.id})" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏸ استراحة</button><button type="button" onclick="quickFinishTask(${t.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏹ إنهاء المهمة ✓</button></div><button type="button" onclick="openCompleteModal(${t.id})" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2 rounded-xl text-xs">📎 إنهاء مع إرفاق صورة / ملاحظة</button></div>`
+            : t.status === "paused"
+            ? `<div class="space-y-2"><div class="text-center text-xs font-extrabold text-amber-900 bg-amber-50 border border-amber-300 py-2 rounded-xl" data-task-timer="${t.id}">⏸ في استراحة${t.breakReason ? " — " + t.breakReason : ""}</div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="resumeTaskFromBreak(${t.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">▶️ استئناف العمل</button><button type="button" onclick="quickFinishTask(${t.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏹ إنهاء المهمة ✓</button></div></div>`
+            : `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-center py-2.5 rounded-xl text-xs font-extrabold">✅ تم الإنجاز (${t.durationText})</div>`
+          }
+        </div>
+      `).join("") || `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-gray-400 font-bold">لا توجد مهام مسندة إليك حالياً</div>`;
+    }
+
+    // ================= UNITS, PLANS & REPORTS =================
+    function renderApartments() {
+      const fVal = document.getElementById("aptFloorFilter").value;
+      const sVal = document.getElementById("aptSearch").value.trim();
+      const filtered = ALL_UNITS.filter(u => u.type === "apartment" && (fVal === "all" || u.floor === Number(fVal)) && (!sVal || String(u.number).includes(sVal)));
+      document.getElementById("apartmentsGrid").innerHTML = filtered.slice(0, 80).map(u => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between">
+          <div><div class="flex items-center justify-between mb-1"><span class="text-base font-extrabold">شقة ${u.number}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.floor === 42 ? 'bg-purple-100 text-purple-800' : u.isModel ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-800'}">${u.tag}</span></div><p class="text-xs text-gray-500 mb-3">${u.spec}</p></div>
+          <button onclick="openTaskModal('شقة ${u.number} (${u.tag})', '${u.isModel ? 'model' : 'apt'}')" class="w-full bg-blue-50 hover:bg-blue-900 hover:text-white text-blue-900 font-bold text-xs py-2 rounded-xl transition">+ إسناد</button>
+        </div>
+      `).join("");
+    }
+    function renderModels() {
+      document.getElementById("modelsGrid").innerHTML = ALL_UNITS.filter(u => u.isModel).map(u => `
+        <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm flex flex-col justify-between">
+          <div><span class="text-lg font-extrabold">نموذجية ${u.number}</span><p class="text-xs text-gray-500 mt-1 mb-3">${u.spec}</p></div>
+          <button onclick="openTaskModal('شقة نموذجية ${u.number}', 'model')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 rounded-xl">+ إرسال مهمة</button>
+        </div>
+      `).join("");
+    }
+    function renderOffices() {
+      const fVal = document.getElementById("officeFloorFilter").value;
+      document.getElementById("officesGrid").innerHTML = ALL_UNITS.filter(u => u.type === "office" && (fVal === "all" || u.floor === Number(fVal))).map(u => `
+        <div class="bg-white rounded-xl p-3 border shadow-sm flex flex-col justify-between">
+          <span class="font-extrabold text-sm">مكتب ${u.number}</span>
+          <button onclick="openTaskModal('مكتب ${u.number}', 'office')" class="mt-2 w-full bg-indigo-50 hover:bg-indigo-900 hover:text-white text-indigo-900 font-bold text-xs py-1.5 rounded-lg">إسناد</button>
+        </div>
+      `).join("");
+    }
+    function renderFacilities() {
+      document.getElementById("facilitiesGrid").innerHTML = ROUTINE_FACILITIES.map(f => `
+        <div class="bg-white rounded-2xl p-4 border shadow-sm flex flex-col justify-between">
+          <div><span class="text-[10px] font-bold bg-gray-100 px-2 py-0.5 rounded-full">${f.category}</span><h3 class="font-extrabold text-sm mt-2">${f.title}</h3><p class="text-xs text-gray-500 mt-1 mb-3">${f.desc}</p></div>
+          <button onclick="openTaskModal('${f.title}', 'facility')" class="w-full bg-blue-900 text-white font-bold text-xs py-2 rounded-xl">توجيه موظف</button>
+        </div>
+      `).join("");
+    }
+    function renderPlans() {
+      document.getElementById("plansTableBody").innerHTML = plans.map(p => `
+        <tr><td class="py-2 px-3 font-bold">${p.day}</td><td class="py-2 px-3 text-xs">${p.type}</td><td class="py-2 px-3 text-xs">${p.scope}</td><td class="py-2 px-3 text-xs">${p.task}</td><td class="py-2 px-3 text-xs font-bold">${p.staff}</td>
+        <td class="py-2 px-3 no-print"><button onclick="openTaskModal('${p.task} - ${p.scope}', 'facility')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">إرسال</button></td></tr>
+      `).join("");
+    }
+    function addPlanRow() {
+      const day = prompt("اليوم:"); if (!day) return;
+      plans.push({ day, type: "يومية", scope: prompt("النطاق:") || "-", task: prompt("المهمة:") || "-", staff: prompt("الموظف:") || "-" });
+      localStorage.setItem("shahan_plans_v3", JSON.stringify(plans)); renderPlans();
+    }
+    function renderReports() {
+      document.getElementById("staffReportBody").innerHTML = STAFF_LIST.map(name => {
+        const done = tasks.filter(t => t.status === "completed" && (t.completedBy === name || t.assignees.includes(name)));
+        const active = tasks.filter(t => (t.status === "in_progress" || t.status === "paused") && t.assignees.includes(name)).length;
+        const mins = Math.floor(done.reduce((a, b) => a + (b.durationSeconds || 0), 0) / 60);
+        return `<tr><td class="py-2 px-3 font-bold">${getStaffSticker(name)} ${name}</td><td class="py-2 px-3 text-emerald-700 font-bold">${done.length}</td><td class="py-2 px-3 text-blue-700 font-bold">${active}</td><td class="py-2 px-3">${mins} د</td></tr>`;
+      }).join("");
+    }
+    function exportCSV() {
+      let csv = "\uFEFFالتاريخ,الموقع,نوع المهمة,الموظفون,الحالة,المدة\n";
+      tasks.forEach(t => { csv += `"${t.date}","${t.location}","${t.taskType}","${t.assignees.join(' - ')}","${t.status}","${t.durationText || '-'}"\n`; });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
+      link.download = `shahan_report_${new Date().toISOString().slice(0,10)}.csv`; link.click();
+    }
+
+    // ================= TEAM MANAGEMENT =================
+    function addEmployeeAccount() {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      const name = (document.getElementById("newEmpName")?.value || "").trim();
+      const username = (document.getElementById("newEmpUsername")?.value || "").trim().toLowerCase();
+      const password = (document.getElementById("newEmpPassword")?.value || "").trim();
+      const gender = document.getElementById("newEmpGender")?.value || "male";
+      if (!name || !username || !password) { alert("يرجى إدخال الاسم واسم المستخدم والرقم السري."); return; }
+      if (managedAccounts.some(a => a.username.toLowerCase() === username)) { alert("اسم المستخدم موجود مسبقاً."); return; }
+      managedAccounts.push({ username, password, name, role: "staff", gender });
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts();
+      document.getElementById("newEmpName").value = ""; document.getElementById("newEmpUsername").value = ""; document.getElementById("newEmpPassword").value = "";
+      renderTeamManagement(); renderDashboard(); showToast(`تمت إضافة الموظف ${name} بنجاح ✓`);
+    }
+    function openChangePassModal(username) {
+      const acc = managedAccounts.find(a => a.username === username); if (!acc) return;
+      document.getElementById("cpmUsername").value = acc.username;
+      document.getElementById("cpmTitle").textContent = acc.role === "supervisor" ? "تعديل حساب المشرف والرقم السري" : `تعديل بيانات (${acc.name})`;
+      document.getElementById("cpmDisplayName").value = acc.name; document.getElementById("cpmNewPassword").value = acc.password;
+      document.getElementById("cpmGender").value = acc.gender || "male";
+      document.getElementById("changePassModal").classList.remove("hidden"); document.getElementById("changePassModal").classList.add("flex");
+    }
+    function closeChangePassModal() { document.getElementById("changePassModal").classList.add("hidden"); document.getElementById("changePassModal").classList.remove("flex"); }
+    function saveAccountEdit() {
+      const username = document.getElementById("cpmUsername").value;
+      const newName = document.getElementById("cpmDisplayName").value.trim();
+      const newPass = document.getElementById("cpmNewPassword").value.trim();
+      const newGender = document.getElementById("cpmGender").value;
+      const acc = managedAccounts.find(a => a.username === username);
+      if (!acc || !newName || !newPass) { alert("يرجى تعبئة الاسم والرقم السري."); return; }
+      const oldName = acc.name; acc.name = newName; acc.password = newPass; acc.gender = newGender;
+      if (currentUser.username === acc.username) { currentUser = { ...acc }; localStorage.setItem("shahan_user", JSON.stringify(currentUser)); document.getElementById("currentUserBadge").textContent = currentUser.name; }
+      if (oldName !== newName && acc.role === "staff") {
+        tasks.forEach(t => { if (Array.isArray(t.assignees)) t.assignees = t.assignees.map(n => n === oldName ? newName : n); if (t.activeStaff === oldName) t.activeStaff = newName; if (t.completedBy === oldName) t.completedBy = newName; });
+        syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      }
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts(); closeChangePassModal(); renderTeamManagement(); renderDashboard(); showToast("تم حفظ التعديلات بنجاح ✓");
+    }
+    function removeEmployeeAccount(username) {
+      const acc = managedAccounts.find(a => a.username === username);
+      if (!acc || acc.role === "supervisor" || !confirm(`حذف الموظف (${acc.name})؟`)) return;
+      managedAccounts = managedAccounts.filter(a => a.username !== username);
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts(); renderTeamManagement(); renderDashboard(); showToast(`تم حذف الموظف (${acc.name})`);
+    }
+    function renderTeamManagement() {
+      const box = document.getElementById("teamAccountsList"); if (!box) return;
+      box.innerHTML = managedAccounts.map(acc => `
+        <div class="border ${acc.role === 'supervisor' ? 'border-amber-300 bg-amber-50/40' : 'border-gray-200 bg-white'} rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3"><span class="staff-avatar-badge text-xl">${acc.gender === 'female' ? '👩🏻‍💼' : '👨🏻‍💼'}</span><div><p class="text-sm font-extrabold text-gray-900">${acc.name} ${acc.role === 'supervisor' ? '<span class="text-[10px] bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">مشرف</span>' : ''}</p><p class="text-[11px] text-gray-500">المستخدم: <b class="font-mono">${acc.username}</b> • السري: <b class="font-mono">${acc.password}</b></p></div></div>
+          <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="openChangePassModal('${acc.username}')" class="bg-blue-50 hover:bg-blue-100 text-blue-900 px-3 py-1.5 rounded-xl text-[11px] font-extrabold">تعديل / رقم سري</button>${acc.role !== 'supervisor' ? `<button type="button" onclick="removeEmployeeAccount('${acc.username}')" class="bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">حذف</button>` : ''}</div>
+        </div>
+      `).join("");
+    }
+
+    // ================= SCHEDULE =================
+    function getWeekDates() {
+      const start = new Date(scheduleData.weekKey), dates = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + i);
+        dates.push({ dayIdx: d.getDay(), name: DAY_NAMES_AR[d.getDay()], dateLabel: d.toLocaleDateString("ar-IQ", { month: "numeric", day: "numeric" }) });
+      }
+      return dates;
+    }
+    function toggleDayOff(member, dayIdx) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      scheduleData.offDays[member] = dayIdx;
+      syncSave("shahan_schedule_v1", "shahan/schedule", scheduleData);
+      pushNotification(STAFF_LIST, `📅 تم تحديث جدول الإجازات الأسبوعية من قبل المشرف`, "schedule");
+      renderSchedule();
+    }
+    function resetScheduleToDefault() {
+      scheduleData = { weekKey: getCurrentWeekKey(), offDays: { ...DEFAULT_OFF_DAYS } };
+      syncSave("shahan_schedule_v1", "shahan/schedule", scheduleData); renderSchedule(); showToast("تمت إعادة جدول الإجازات الافتراضي");
+    }
+    function renderSchedule() {
+      const days = getWeekDates();
+      const team = managedAccounts.map(a => a.name);
+      const rangeEl = document.getElementById("scheduleWeekRange");
+      if (rangeEl) rangeEl.textContent = `أسبوع العمل: من ${days[0].name} (${days[0].dateLabel}) إلى ${days[6].name} (${days[6].dateLabel})`;
+      const build = (isSup) => `<table class="w-full text-xs border border-gray-200 text-center"><thead class="bg-blue-950 text-white"><tr><th class="py-2.5 px-3 text-right">الاسم</th>${days.map(d => `<th class="py-2.5 px-2">${d.name}<div class="text-[10px] text-blue-200 font-normal">${d.dateLabel}</div></th>`).join("")}</tr></thead><tbody class="divide-y divide-gray-200">${team.map(m => `<tr class="hover:bg-gray-50"><td class="py-3 px-3 font-extrabold text-right text-gray-900 whitespace-nowrap">${m}</td>${days.map(d => { const isOff = scheduleData.offDays[m] === d.dayIdx; return `<td ${isSup ? `onclick="toggleDayOff('${m}', ${d.dayIdx})" class="cursor-pointer py-2 px-1.5 hover:opacity-80"` : `class="py-2 px-1.5"`}>${isOff ? `<span class="inline-block bg-red-100 text-red-700 border border-red-200 font-extrabold px-2 py-1 rounded-lg">إجازة</span>` : `<span class="inline-block bg-emerald-50 text-emerald-700 font-bold px-2 py-1 rounded-lg">عمل</span>`}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+      const supEl = document.getElementById("supScheduleTable"); if (supEl) supEl.innerHTML = build(true);
+      const staffEl = document.getElementById("staffScheduleContainer"); if (staffEl) staffEl.innerHTML = `<h3 class="text-sm font-extrabold text-gray-900 mb-3">جدول العمل والإجازات الأسبوعية</h3><div class="overflow-x-auto">${build(false)}</div>`;
+    }
+
+    // ================= CHAT & WHATSAPP VOICE RECORDER =================
+    function closeChatWindow() { if (!currentUser) return; currentUser.role === "supervisor" ? switchTab("dashboard") : switchStaffTab("tasks"); }
+    function buildChatBoxHTML() {
+      const msgs = chatMessages.map(m => {
+        const isMe = currentUser && m.sender === currentUser.name;
+        let mediaHTML = "";
+        if (m.media) {
+          if (m.media.type.startsWith("image/")) mediaHTML = `<img src="${m.media.dataUrl}" class="max-w-[240px] rounded-xl mt-1.5 shadow cursor-pointer" onclick='openMediaModal("صورة من ${m.sender}", ${JSON.stringify(m.media)})' />`;
+          else if (m.media.type.startsWith("video/")) mediaHTML = `<video src="${m.media.dataUrl}" controls class="max-w-[260px] rounded-xl mt-1.5 shadow"></video>`;
+          else if (m.media.type.startsWith("audio/")) mediaHTML = `<div class="mt-1.5 bg-black/10 rounded-xl p-2"><audio src="${m.media.dataUrl}" controls class="max-w-[240px] h-9"></audio>${m.media.duration ? `<div class="text-[10px] opacity-80 mt-0.5">⏱ المدة: ${m.media.duration}</div>` : ""}</div>`;
+          else mediaHTML = `<a href="${m.media.dataUrl}" download="${m.media.name}" class="inline-block mt-1.5 bg-white/20 underline px-2 py-1 rounded text-[11px]">📎 ${m.media.name}</a>`;
+        }
+        return `<div class="flex flex-col ${isMe ? 'items-start' : 'items-end'}"><div class="max-w-[85%] md:max-w-[65%] rounded-2xl px-3.5 py-2.5 shadow-sm ${isMe ? 'bg-blue-900 text-white' : 'bg-gray-100 text-gray-900'}"><div class="flex items-center justify-between gap-3 text-[10px] ${isMe ? 'text-blue-200' : 'text-gray-500'} font-bold mb-0.5"><span>${m.sender}</span><span>${m.time}</span></div>${m.text ? `<p class="text-xs leading-relaxed">${m.text}</p>` : ""}${mediaHTML}</div></div>`;
+      }).join("") || `<p class="text-center text-gray-400 text-xs py-10">لا توجد رسائل بعد. ابدأ المحادثة مع الفريق الآن!</p>`;
+
+      const voicePanelHTML = voiceState !== "idle" ? `
+        <div class="px-3 py-2.5 bg-emerald-50 border-t border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${voiceState === 'recording' ? 'bg-red-600 animate-ping' : 'bg-amber-500'}"></span><span class="text-xs font-extrabold text-gray-900">تسجيل صوتي</span><span id="voiceRecTimer" class="font-mono text-xs font-extrabold text-emerald-800 bg-white px-2 py-0.5 rounded-lg border">${formatDurationMMSS(voiceSeconds)}</span></div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="discardVoiceNote()" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-extrabold">🗑 مسح</button>
+            ${voiceState === "recording" ? `<button type="button" onclick="pauseVoiceNote()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">⏸ إيقاف مؤقت</button>` : `<button type="button" onclick="resumeVoiceNote()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">▶ متابعة</button>`}
+            <button type="button" onclick="sendVoiceNote()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow">➤ إرسال</button>
+          </div>
+        </div>` : "";
+
+      return `
+        <div class="bg-blue-950 text-white px-4 py-3 flex items-center justify-between">
+          <div><h3 class="text-sm font-extrabold">دردشة فريق برج شاهان (Group Chat)</h3><p class="text-[10px] text-blue-200">رسائل نصية، تسجيلات صوتية، صور، فيديو، وملفات</p></div>
+          <div class="flex items-center gap-2"><span class="text-[10px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full font-bold">مجموعة العمل</span><button type="button" onclick="closeChatWindow()" class="w-7 h-7 flex items-center justify-center rounded-full bg-white/15 hover:bg-red-500 text-white font-extrabold text-sm">✕</button></div>
+        </div>
+        <div id="chatMessagesBox" class="p-4 space-y-3 h-80 overflow-y-auto bg-slate-50">${msgs}</div>
+        ${voicePanelHTML}
+        <div class="p-3 bg-white border-t flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-xl text-xs font-bold">📎<input type="file" id="chatFileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" class="hidden" onchange="sendChatFile(event)" /></label>
+          <button type="button" onclick="startVoiceNote()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-2 rounded-xl text-xs font-extrabold">🎤 تسجيل</button>
+          <input type="text" id="chatTextInput" onkeypress="if(event.key==='Enter') sendChatMessage()" placeholder="اكتب رسالتك للفريق..." class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-900 min-w-[140px]" />
+          <button type="button" onclick="sendChatMessage()" class="bg-blue-900 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-xs font-bold">إرسال</button>
+        </div>`;
+    }
+    function renderChatUI() {
+      if (!currentUser) return;
+      const html = buildChatBoxHTML();
+      const s = document.getElementById("supChatContainer"), st = document.getElementById("staffChatContainer");
+      if (currentUser.role === "supervisor") { if (st) st.innerHTML = ""; if (s) s.innerHTML = html; }
+      else { if (s) s.innerHTML = ""; if (st) st.innerHTML = html; }
+      const box = document.getElementById("chatMessagesBox"); if (box) box.scrollTop = box.scrollHeight;
+    }
+    function pushChatMsg(text, media = null) {
+      if (!currentUser) return;
+      chatMessages.push({ id: Date.now() + Math.floor(Math.random() * 1000), sender: currentUser.name, text, media, time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }) });
+      if (chatMessages.length > 100) chatMessages.shift();
+      syncSave("shahan_chat_v1", "shahan/chat", chatMessages);
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      pushNotification(["supervisor", ...STAFF_LIST].filter(t => t !== myTarget), `💬 رسالة جديدة في الدردشة من ${currentUser.name}`, "chat");
+      renderChatUI();
+    }
+    function sendChatMessage() {
+      const inp = document.getElementById("chatTextInput"); if (!inp) return;
+      const txt = inp.value.trim(); if (!txt) return;
+      inp.value = ""; pushChatMsg(txt, null);
+    }
+    function sendChatFile(e) {
+      const file = e.target.files[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { alert("حجم الملف أكبر من 10MB."); return; }
+      const reader = new FileReader();
+      reader.onload = ev => pushChatMsg("", { name: file.name, type: file.type, dataUrl: ev.target.result });
+      reader.readAsDataURL(file);
+    }
+    async function startVoiceNote() {
+      if (voiceState !== "idle") return;
+      try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(voiceStream); voiceChunks = []; voiceSeconds = 0;
+        mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) voiceChunks.push(e.data); };
+        mediaRecorder.start(250); voiceState = "recording";
+        voiceTimerInterval = setInterval(() => { voiceSeconds += 1; updateHeaderClockAndTimers(); }, 1000);
+        renderChatUI();
+      } catch { alert("تعذر الوصول للميكروفون."); }
+    }
+    function pauseVoiceNote() { if (mediaRecorder?.state === "recording") { mediaRecorder.requestData(); mediaRecorder.pause(); } clearInterval(voiceTimerInterval); voiceState = "paused"; renderChatUI(); }
+    function resumeVoiceNote() { if (mediaRecorder?.state === "paused") mediaRecorder.resume(); clearInterval(voiceTimerInterval); voiceTimerInterval = setInterval(() => { voiceSeconds += 1; updateHeaderClockAndTimers(); }, 1000); voiceState = "recording"; renderChatUI(); }
+    function discardVoiceNote() {
+      clearInterval(voiceTimerInterval);
+      try { if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop(); } catch {}
+      try { if (voiceStream) voiceStream.getTracks().forEach(t => t.stop()); } catch {}
+      voiceStream = null; voiceChunks = []; voiceSeconds = 0; voiceState = "idle"; renderChatUI();
+    }
+    function sendVoiceNote() {
+      const durationStr = formatDurationMMSS(voiceSeconds);
+      clearInterval(voiceTimerInterval);
+      const done = () => {
+        const reader = new FileReader();
+        reader.onload = ev => pushChatMsg(`🎤 تسجيل صوتي (${durationStr})`, { name: "voice.webm", type: "audio/webm", duration: durationStr, dataUrl: ev.target.result });
+        reader.readAsDataURL(new Blob(voiceChunks, { type: "audio/webm" }));
+        try { if (voiceStream) voiceStream.getTracks().forEach(t => t.stop()); } catch {}
+        voiceStream = null; voiceChunks = []; voiceSeconds = 0; voiceState = "idle";
+      };
+      if (mediaRecorder && mediaRecorder.state !== "inactive") { mediaRecorder.onstop = done; mediaRecorder.stop(); } else done();
+    }
+
+    // ================= EVALUATIONS =================
+    function getAutoScore(name) {
+      const completed = tasks.filter(t => t.status === "completed" && (t.completedBy === name || t.assignees.includes(name))).length;
+      return Math.min(5, Math.round((completed / 5) * 5 * 10) / 10);
+    }
+    function setManualScore(name, score) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      evalScores[name] = Number(score);
+      syncSave("shahan_eval_v1", "shahan/eval", evalScores);
+      pushNotification([name], `⭐ قام المشرف بتحديث تقييمك الأسبوعي إلى ${score}/5`, "eval");
+      renderEvaluations();
+    }
+    function renderStarsHTML(total) {
+      const stars5 = total / 2;
+      return [1,2,3,4,5].map(i => `<span class="${i <= Math.round(stars5) ? 'text-amber-400' : 'text-gray-300'} text-lg">★</span>`).join("");
+    }
+    function renderEvaluations() {
+      const rows = STAFF_LIST.map(name => {
+        const auto = getAutoScore(name), manual = Number(evalScores[name] ?? 0);
+        return { name, auto, manual, total: Math.round((auto + manual) * 10) / 10 };
+      });
+      const top = [...rows].sort((a, b) => b.total - a.total)[0];
+      const hEl = document.getElementById("evalHighlights");
+      if (hEl && top) {
+        hEl.innerHTML = `
+          <div class="bg-gradient-to-l from-amber-500 to-yellow-400 text-amber-950 rounded-2xl p-4 shadow flex items-center justify-between"><div><p class="text-xs font-bold opacity-80">🏆 الأفضل أداءً هذا الأسبوع</p><h3 class="text-xl font-extrabold mt-0.5">${top.name}</h3><div class="mt-1">${renderStarsHTML(top.total)}</div></div><div class="text-3xl font-extrabold bg-white/40 px-4 py-2 rounded-2xl">${top.total}/10</div></div>
+          <div class="bg-gradient-to-l from-indigo-900 to-blue-800 text-white rounded-2xl p-4 shadow flex items-center justify-between"><div><p class="text-xs text-blue-200 font-bold">👑 الموظف النموذجي للشهر</p><h3 class="text-xl font-extrabold mt-0.5">${top.name}</h3><p class="text-[11px] text-amber-300 font-bold mt-1">أعلى مجموع نقاط تراكمي</p></div><span class="text-4xl">🥇</span></div>`;
+      }
+      const grid = document.getElementById("evalGrid");
+      if (grid) {
+        grid.innerHTML = rows.map(r => `
+          <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/50 space-y-2">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-base text-gray-900">${getStaffSticker(r.name)} ${r.name}</span><span class="font-extrabold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full text-xs">${r.total} / 10</span></div>
+            <div>${renderStarsHTML(r.total)}</div>
+            <div class="text-xs text-gray-600 flex justify-between pt-1"><span>النظام التلقائي: <b class="text-emerald-700">${r.auto} / 5</b></span><span>المشرف: <b class="text-amber-700">${r.manual} / 5</b></span></div>
+            <div class="pt-2 border-t flex items-center justify-between gap-2"><span class="text-[11px] font-bold text-gray-600">تعديل تقييم المشرف:</span><div class="flex gap-1">${[1,2,3,4,5].map(v => `<button onclick="setManualScore('${r.name}', ${v})" class="w-7 h-7 rounded-lg text-xs font-extrabold ${r.manual === v ? 'bg-amber-400 text-amber-950' : 'bg-white border hover:bg-amber-100'}">${v}</button>`).join("")}</div></div>
+          </div>`).join("");
+      }
+      const sEl = document.getElementById("staffEvalContainer");
+      if (sEl && currentUser?.role === "staff") {
+        const me = rows.find(r => r.name === currentUser.name);
+        if (me) sEl.innerHTML = `<h3 class="text-base font-extrabold text-gray-900 mb-3">تقييمي الأسبوعي والشهري</h3><div class="bg-blue-50 border border-blue-200 rounded-2xl p-5 text-center space-y-2"><p class="text-sm font-bold text-gray-700">مجموع نقاطي الحالي</p><p class="text-4xl font-extrabold text-blue-900">${me.total} / 10</p><div>${renderStarsHTML(me.total)}</div><div class="flex justify-center gap-6 text-xs pt-2"><span>النظام (تلقائي): <b>${me.auto}/5</b></span><span>المشرف (هود): <b>${me.manual}/5</b></span></div></div>${top ? `<p class="text-xs text-center text-amber-700 font-bold mt-3">🏆 أفضل موظف حالياً: ${top.name} (${top.total}/10)</p>` : ''}`;
+      }
+    }
+
+    // ================= INIT =================
+    function renderAll() {
+      syncStaffListFromAccounts();
+      renderNotifications();
+      renderDashboard();
+      renderDailyInstructions();
+      renderApartments();
+      renderModels();
+      renderOffices();
+      renderFacilities();
+      renderPlans();
+      renderSchedule();
+      renderEvaluations();
+      renderTeamManagement();
+      renderReports();
+      renderStaffView();
+      renderChatUI();
+    }
+
+    function init() {
+      const floorSelect = document.getElementById("aptFloorFilter");
+      [...new Set(ALL_UNITS.filter(u => u.type === "apartment").map(u => u.floor))].forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f; opt.textContent = f === 42 ? "42 (بنتهاوس)" : f;
+        floorSelect.appendChild(opt);
+      });
+      syncStaffListFromAccounts();
+      setLanguage(currentLang);
+      initFirebaseSync();
+      applyUserView();
+      updateHeaderClockAndTimers();
+      setInterval(updateHeaderClockAndTimers, 1000);
+    }
+
+    init();
+  </script>
+
+  <script>
+    async function requestPushPermission() {
+      if (!("Notification" in window)) {
+        if (typeof showToast === "function") showToast("المتصفح لا يدعم التنبيهات الخارجية");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        if (typeof showToast === "function") showToast("تم تفعيل تنبيهات المتصفح بنجاح ✓");
+        try {
+          new Notification("برج شاهان", { body: "تم تفعيل التنبيهات الخارجية للنظام." });
+        } catch (e) {}
+      } else {
+        if (typeof showToast === "function") showToast("لم يتم منح إذن التنبيهات");
+      }
+    }
+
+    (function initStandalonePWA() {
+      try {
+        const manifestBlob = new Blob(["{\"name\": \"\u0646\u0638\u0627\u0645 \u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u062a\u062f\u0628\u064a\u0631 \u0627\u0644\u0641\u0646\u062f\u0642\u064a \u2014 \u0628\u0631\u062c \u0634\u0627\u0647\u0627\u0646\", \"short_name\": \"\u0628\u0631\u062c \u0634\u0627\u0647\u0627\u0646\", \"description\": \"\u0646\u0638\u0627\u0645 \u0625\u062f\u0627\u0631\u0629 \u0645\u0647\u0627\u0645 \u0627\u0644\u062a\u062f\u0628\u064a\u0631 \u0627\u0644\u0641\u0646\u062f\u0642\u064a \u0648\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0644\u062d\u0638\u064a\u0629 \u0644\u0628\u0631\u062c \u0634\u0627\u0647\u0627\u0646\", \"start_url\": \"./\", \"scope\": \"./\", \"display\": \"standalone\", \"orientation\": \"portrait-primary\", \"background_color\": \"#0f172a\", \"theme_color\": \"#1e293b\", \"dir\": \"rtl\", \"lang\": \"ar\", \"icons\": [{\"src\": \"https://cdn-icons-png.flaticon.com/512/2933/2933116.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"https://cdn-icons-png.flaticon.com/512/2933/2933116.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}]}"], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const linkEl = document.getElementById("dynamicManifest");
+        if (linkEl) linkEl.href = manifestUrl;
+      } catch (e) { console.warn("Manifest blob failed:", e); }
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", async () => {
+          try {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const reg of regs) {
+              if (reg.active && reg.active.scriptURL && reg.active.scriptURL.endsWith("/sw.js")) {
+                await reg.unregister();
+              }
+            }
+          } catch (e) {}
+
+          const swCode = `
+            const CACHE_NAME = 'shahan-tower-singlefile-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+                  .then(() => self.clients.claim())
+              );
+            });
+            self.addEventListener('fetch', (event) => {
+              const url = event.request.url;
+              if (event.request.method !== 'GET' || url.includes('firebaseio.com') || url.includes('googleapis.com') || url.includes('gstatic.com')) {
+                return;
+              }
+              event.respondWith(
+                fetch(event.request).catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          try {
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            const swUrl = URL.createObjectURL(swBlob);
+            await navigator.serviceWorker.register(swUrl);
+          } catch (err) {
+            console.log("Inline SW skipped (normal on some strict hosts):", err);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
