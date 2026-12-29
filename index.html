@@ -2159,7 +2159,7 @@ brk.onclick=e=>{if(!e.target.closest("[data-n]")||sup())return;const n=currentUs
  save(n,r.start?{...r,used:used(r),start:0}:{...r,start:Date.now()});drawBreak();};
 const A={ar:["بدأ استراحته","انتهت ساعة الاستراحة","إيقاف الجرس"],en:["started a break","break hour is over","Stop bell"],ku_so:["پشووی دەستپێکرد","کاتژمێری پشوو تەواو بوو","زەنگ بوەستێنە"],ku_ba:["دەست ب بێهنڤەدانێ کر","دەمژمێرا بێهنڤەدانێ خلاس بوو","زەنگێ ڕاوەستینە"]};
 const alarm=document.createElement("div");alarm.id="alarm";alarm.className="notr";alarm.hidden=true;document.body.appendChild(alarm);
-let ac,seen={},ringing=[],beat=0;
+let ac,seen={},ringing=[],due=false;
 const unlock=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();};
 addEventListener("pointerdown",unlock);addEventListener("keydown",unlock);
 function bell(times){if(!ac)return;for(let i=0;i<times;i++)[880,1320,2100].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.45;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);});}
@@ -2167,16 +2167,17 @@ function watchBreaks(){
  if(!currentUser){seen={};ringing=[];alarm.hidden=true;return;}
  (sup()?managedAccounts.map(a=>a.name):[currentUser.name]).forEach(n=>{const r=rec(n),p=seen[n]||{},on=!!r.start,over=used(r)>=HOUR,a=A[currentLang]||A.ar;
   if(on&&!p.on&&sup()){showToast("☕ "+n+" — "+a[0]);bell(1);}
-  if(over&&!p.over){ringing.push(n);navigator.vibrate?.([500,200,500]);}
+  const id=currentUser.role+"|"+n+"|"+r.since,told=load("shahan_told");
+  if(over&&!told[id]){told[id]=Date.now();keep("shahan_told",told);if(!ringing.includes(n))ringing.push(n);navigator.vibrate?.([500,200,500]);due=true;}
   if(!over)ringing=ringing.filter(x=>x!==n);
   seen[n]={on,over};});
  alarm.hidden=!ringing.length;
  if(!ringing.length){alarm.dataset.k="";return;}
  const k=currentLang+ringing.join();
  if(alarm.dataset.k!==k){alarm.dataset.k=k;const a=A[currentLang]||A.ar;alarm.innerHTML=`<b>🔔 ${a[1]}: ${ringing.map(esc).join("، ")}</b><button>${a[2]}</button>`;}
- if(beat++%3===0)bell(3);
+ if(due&&ac&&ac.state==="running"){bell(3);due=false;}
 }
-alarm.onclick=e=>{if(e.target.closest("button")){ringing=[];alarm.hidden=true;}};
+alarm.onclick=e=>{if(e.target.closest("button")){ringing=[];due=false;alarm.hidden=true;}};
 function tick(){
  watchBreaks();
  if(!currentUser){cal.remove();brk.remove();return;}
