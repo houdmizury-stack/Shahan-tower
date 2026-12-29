@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shahan Tower - Housekeeping Management System (V9)</title>
+  <script>function esc(v){return String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
+function canDel(m){return currentUser&&(currentUser.role==="supervisor"||m.sender===currentUser.name);}</script>
+<script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; }
+    .tab-active { border-bottom: 3px solid #1e3a8a; color: #1e3a8a; font-weight: 700; background-color: #eff6ff; }
+    @media print { .no-print { display: none !important; } body { background-color: white; } }
+    .notif-dot { animation: pulse 2s infinite; }
+    @keyframes mopSweep { 0% { transform: translateX(-3px) rotate(-10deg); } 100% { transform: translateX(4px) rotate(10deg); } }
+    @keyframes vacuumPush { 0% { transform: translateX(-4px); } 100% { transform: translateX(4px); } }
+    @keyframes wrenchTurn { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-25deg); } }
+    @keyframes polishSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(15deg) scale(1.1); } 100% { transform: rotate(0deg) scale(1); } }
+    @keyframes smoothHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); background-color: #dbeafe; }
+      50% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); background-color: #eff6ff; }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .anim-mop { display: inline-block; animation: mopSweep 0.9s ease-in-out infinite alternate; transform-origin: 50% 85%; }
+    .anim-vacuum { display: inline-block; animation: vacuumPush 1s ease-in-out infinite alternate; }
+    .anim-wrench { display: inline-block; animation: wrenchTurn 0.8s ease-in-out infinite; transform-origin: 60% 60%; }
+    .anim-polish { display: inline-block; animation: polishSpin 1.2s ease-in-out infinite; }
+    .highlight-pulse { animation: smoothHighlight 1.8s ease-out 2; }
+    .staff-avatar-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 9999px; font-size: 18px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; flex-shrink: 0;
+    }
+    .work-anim-wrap {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.85); border: 1px solid rgba(59,130,246,0.25);
+    }
+
+    .profile-mascot { width: min(190px, 48vw); height: 210px; display:flex; align-items:center; justify-content:center;
+      font-size:116px; margin:0 auto; animation: mascotArrive .75s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes mascotArrive { 0% { opacity:0; transform:translateY(24px) scale(.75) } 70% { opacity:1; transform:translateY(-5px) scale(1.04) } 100% { opacity:1; transform:translateY(0) scale(1) } }
+    .profile-mascot span { display:inline-block; animation: mascotSmile 1.8s ease-in-out infinite alternate; }
+    @keyframes mascotSmile { from { transform:rotate(-3deg) } to { transform:rotate(3deg) } }
+    .history-row { border-bottom:1px solid #e5e7eb; padding:9px 0; }
+    @media(max-width:640px) { header > div:first-child { gap:8px } header .header-actions { justify-content:flex-end } }
+  </style>
+  <!-- Firebase SDKs for Real-Time Cloud Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+  <link id="dynamicManifest" rel="manifest" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="برج شاهان" />
+</head>
+<body class="text-gray-800 pb-12">
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 space-y-6">
+      <div class="flex flex-col items-center text-center">
+        <svg viewBox="0 0 120 155" class="w-24 h-28 mb-2" fill="none" stroke="#111827" stroke-width="2.2">
+          <line x1="60" y1="6" x2="60" y2="28" stroke-width="2.5"/>
+          <line x1="46" y1="28" x2="46" y2="115" /><line x1="51" y1="24" x2="51" y2="115" />
+          <line x1="56" y1="24" x2="56" y2="115" /><line x1="60" y1="22" x2="60" y2="115" />
+          <line x1="64" y1="24" x2="64" y2="115" /><line x1="69" y1="24" x2="69" y2="115" />
+          <line x1="74" y1="28" x2="74" y2="115" />
+          <polyline points="42,32 36,32 36,110 42,110" />
+          <polyline points="78,32 84,32 84,110 78,110" />
+          <line x1="26" y1="115" x2="94" y2="115" stroke-width="2.8"/>
+          <text x="60" y="135" text-anchor="middle" fill="#111827" stroke="none" font-size="16" font-weight="800" font-family="sans-serif" letter-spacing="1.5">SHAHAN</text>
+          <text x="60" y="149" text-anchor="middle" fill="#374151" stroke="none" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="2.5">TOWER</text>
+        </svg>
+        <h1 class="text-xl font-extrabold text-gray-900" data-i18n="appTitle">نظام إدارة التدبير الفندقي</h1>
+        <p class="text-xs text-gray-500 mt-1" data-i18n="loginSubtitle">برج شاهان السكني والتجاري — تسجيل الدخول</p>
+      </div>
+
+      <div class="flex justify-center gap-1.5 flex-wrap">
+        <button onclick="setLanguage('ar')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ar">العربية</button>
+        <button onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="en">English</button>
+        <button onclick="setLanguage('ku_ba')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ku_ba">بادینی</button>
+        <button onclick="setLanguage('ku_so')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border" data-lang="ku_so">سۆرانی</button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="usernameLabel">اسم المستخدم</label>
+          <input type="text" id="loginUser" required class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-900 bg-gray-50" placeholder="أدخل اسم المستخدم" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="passwordLabel">الرقم السري (Password)</label>
+          <input type="password" id="loginPass" required class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-900 bg-gray-50" placeholder="••••" />
+        </div>
+        <p id="loginError" class="text-xs text-red-600 font-bold hidden text-center" data-i18n="loginError">اسم المستخدم أو الرقم السري غير صحيح!</p>
+        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-extrabold py-3 rounded-xl text-sm shadow-lg transition" data-i18n="loginBtn">دخول إلى النظام</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="mainApp" class="hidden">
+    <header class="bg-gradient-to-l from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-white p-1 rounded-xl shadow flex items-center justify-center w-11 h-12">
+            <svg viewBox="0 0 120 155" class="w-full h-full" fill="none" stroke="#111827" stroke-width="3">
+              <line x1="60" y1="8" x2="60" y2="28" stroke-width="3.5"/>
+              <line x1="46" y1="28" x2="46" y2="120" /><line x1="53" y1="24" x2="53" y2="120" />
+              <line x1="60" y1="22" x2="60" y2="120" /><line x1="67" y1="24" x2="67" y2="120" />
+              <line x1="74" y1="28" x2="74" y2="120" />
+              <polyline points="40,34 33,34 33,114 40,114" /><polyline points="80,34 87,34 87,114 80,114" />
+              <line x1="22" y1="120" x2="98" y2="120" stroke-width="4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base md:text-lg font-extrabold leading-tight" data-i18n="appTitle">نظام إدارة التدبير الفندقي</h1>
+            <p class="text-[11px] text-blue-200"><span data-i18n="towerName">برج شاهان</span> | <span id="currentUserBadge" class="font-bold text-amber-300"></span></p>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-end bg-blue-950/60 border border-blue-700/60 rounded-xl px-3 py-1 text-[10px] leading-tight">
+          <span id="liveClock" class="font-mono font-extrabold text-amber-300 text-xs">--:--:--</span>
+          <span id="liveDateDay" class="text-blue-200 font-semibold">--</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="cloudSyncBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-amber-500/20 text-amber-200 border-amber-400/50 whitespace-nowrap">🟡 وضع محلي</span>
+          <button onclick="requestPushPermission()" id="pushPermBtn" class="text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-blue-500/20 text-blue-100 border-blue-400/50 hover:bg-blue-500/35 whitespace-nowrap">🔔 تفعيل التنبيهات</button>
+          <select id="headerLangSelect" onchange="setLanguage(this.value)" class="bg-blue-900/80 border border-blue-700 text-white text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer focus:outline-none">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+            <option value="ku_ba">بادینی (Badini)</option>
+            <option value="ku_so">سۆرانی (Sorani)</option>
+          </select>
+          <button onclick="goBackStep()" id="globalBackBtn" class="hidden bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="رجوع خطوة للخلف">
+            <span>↩</span><span class="hidden sm:inline">رجوع</span>
+          </button>
+          <button onclick="toggleNotifications()" class="relative bg-white/10 hover:bg-white/20 p-2 rounded-xl transition" title="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span id="notifBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center notif-dot">0</span>
+          </button>
+          <button onclick="logout()" class="bg-red-600/80 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-i18n="logoutBtn">خروج</button>
+        </div>
+      </div>
+
+      <div class="hidden bg-blue-950/90 text-center py-1 text-[11px] border-t border-blue-800/60 flex justify-center items-center gap-3">
+        <span id="liveClockMob" class="font-mono font-extrabold text-amber-300">--:--:--</span>
+        <span id="liveDateDayMob" class="text-blue-200 font-semibold">--</span>
+      </div>
+
+      <nav id="supervisorNav" class="bg-white text-gray-600 border-b border-gray-200 shadow-sm hidden">
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto">
+          <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active px-4 py-3 text-xs md:text-sm whitespace-nowrap transition" data-i18n="tabDashboard">لوحة المتابعة والمهام</button>
+          <button onclick="switchTab('apartments')" id="tab-apartments" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabApartments">الشقق السكنية (268)</button>
+          <button onclick="switchTab('models')" id="tab-models" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabModels">النموذجية (6)</button>
+          <button onclick="switchTab('offices')" id="tab-offices" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabOffices">المكاتب (78)</button>
+          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabFacilities">المصاعد والمرافق</button>
+          <button onclick="switchTab('plans')" id="tab-plans" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabPlans">الخطط</button>
+          <button onclick="switchTab('schedule')" id="tab-schedule" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">الجدول والإجازات</button>
+          <button onclick="switchTab('chat')" id="tab-chat" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">دردشة الفريق</button>
+          <button onclick="switchTab('eval')" id="tab-eval" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">التقييمات والنجوم</button>
+          <button onclick="switchTab('team')" id="tab-team" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50">إدارة الفريق والحسابات</button>
+          <button onclick="switchTab('reports')" id="tab-reports" class="px-4 py-3 text-xs md:text-sm whitespace-nowrap transition hover:bg-gray-50" data-i18n="tabReports">التقارير والتصدير</button>
+        </div>
+      </nav>
+    </header>
+
+    <div id="notifPanel" class="hidden fixed top-16 left-4 right-4 md:left-auto md:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-96 overflow-y-auto p-4 space-y-2">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="text-sm font-extrabold text-gray-900" data-i18n="notificationsTitle">الإشعارات والتنبيهات</h3>
+        <div class="flex items-center gap-3">
+          <button onclick="clearMyNotifications()" class="text-[11px] text-blue-700 font-bold hover:underline" data-i18n="markAllRead">مسح الكل</button>
+          <button onclick="toggleNotifications()" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-red-100 text-gray-700 hover:text-red-600 font-extrabold text-sm transition" title="إغلاق">✕</button>
+        </div>
+      </div>
+      <div id="notifList" class="space-y-2 text-xs"></div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 pt-6">
+      <!-- ================= SUPERVISOR VIEW ================= -->
+      <div id="supervisorView" class="hidden space-y-6">
+        <section id="view-dashboard" class="space-y-6">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiPending">قيد الانتظار</p>
+              <p id="kpi-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiActive">قيد التنفيذ</p>
+              <p id="kpi-active" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiDone">المنجزة</p>
+              <p id="kpi-done" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+              <p class="text-xs text-gray-500 font-bold" data-i18n="kpiTotal">إجمالي الوحدات</p>
+              <p class="text-2xl font-extrabold text-indigo-900 mt-1">344</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-amber-950">📢 التعليمات والمهام اليومية للموظفين</h2>
+                <p class="text-xs text-gray-500">تظهر مباشرة على الشاشة الرئيسية لكل موظف فور نشرها</p>
+              </div>
+              <span class="text-[11px] font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">مزامنة فورية</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+              <input type="text" id="dailyInstTitle" placeholder="عنوان التعليمات" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold md:col-span-1 bg-gray-50" />
+              <input type="text" id="dailyInstBody" placeholder="نص التعليمات أو المهام اليومية..." class="border border-gray-300 rounded-xl px-3 py-2 text-xs md:col-span-2 bg-gray-50" />
+              <button type="button" onclick="publishDailyInstruction()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl px-4 py-2 text-xs shadow transition">نشر التعليمات</button>
+            </div>
+            <div id="supDailyInstructionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="liveStaffTitle">المواقع المباشرة لفريق العمل الآن</h2>
+              <button onclick="openTaskModal()" class="bg-blue-900 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition" data-i18n="newTaskBtn">+ إرسال مهمة جديدة</button>
+            </div>
+            <div id="liveStaffGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tasksLogTitle">سجل المهام والمرفقات</h2>
+              <div class="flex gap-1.5 flex-wrap">
+                <button onclick="filterTasks('all')" class="text-xs px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold" data-i18n="filterAll">الكل</button>
+                <button onclick="filterTasks('pending')" class="text-xs px-3 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold" data-i18n="filterPending">انتظار</button>
+                <button onclick="filterTasks('in_progress')" class="text-xs px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold" data-i18n="filterActive">جاري</button>
+                <button onclick="filterTasks('completed')" class="text-xs px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold" data-i18n="filterDone">منجز</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-gray-600 text-xs border-b">
+                  <tr>
+                    <th class="py-3 px-2" data-i18n="thLocation">الموقع</th>
+                    <th class="py-3 px-2" data-i18n="thType">نوع المهمة</th>
+                    <th class="py-3 px-2" data-i18n="thStaff">الموظفون</th>
+                    <th class="py-3 px-2" data-i18n="thStatus">الحالة</th>
+                    <th class="py-3 px-2" data-i18n="thMedia">المرفقات</th>
+                    <th class="py-3 px-2" data-i18n="thTime">المدة</th>
+                    <th class="py-3 px-2" data-i18n="thActions">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="tasksTableBody" class="divide-y divide-gray-100 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-apartments" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabApartments">الشقق السكنية والبنتهاوس</h2>
+            <div class="flex gap-2">
+              <select id="aptFloorFilter" onchange="renderApartments()" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                <option value="all">كل الطوابق</option>
+              </select>
+              <input type="text" id="aptSearch" oninput="renderApartments()" placeholder="بحث..." class="border border-gray-300 rounded-xl px-3 py-2 text-xs w-40" />
+            </div>
+          </div>
+          <div id="apartmentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </section>
+
+        <section id="view-models" class="hidden space-y-4">
+          <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl">
+            <h2 class="text-base font-extrabold text-amber-900" data-i18n="tabModels">الشقق النموذجية (6)</h2>
+          </div>
+          <div id="modelsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="view-offices" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabOffices">المكاتب التجارية (78)</h2>
+            <select id="officeFloorFilter" onchange="renderOffices()" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="all">34 - 39</option>
+              <option value="34">34</option><option value="35">35</option><option value="36">36</option>
+              <option value="37">37</option><option value="38">38</option><option value="39">39</option>
+            </select>
+          </div>
+          <div id="officesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        </section>
+
+        <section id="view-facilities" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabFacilities">المصاعد والمرافق والأعمال الروتينية</h2>
+          </div>
+          <div id="facilitiesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="view-plans" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabPlans">الخطط اليومية والشهرية</h2>
+              <div class="flex gap-2 no-print">
+                <button onclick="addPlanRow()" class="bg-blue-900 text-white px-3 py-2 rounded-xl text-xs font-bold">+ إضافة</button>
+                <button onclick="window.print()" class="bg-gray-800 text-white px-3 py-2 rounded-xl text-xs font-bold">طباعة</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm border border-gray-200">
+                <thead class="bg-blue-950 text-white text-xs">
+                  <tr>
+                    <th class="py-2.5 px-3">اليوم</th><th class="py-2.5 px-3">النوع</th><th class="py-2.5 px-3">النطاق</th>
+                    <th class="py-2.5 px-3">المهمة</th><th class="py-2.5 px-3">الموظف</th><th class="py-2.5 px-3 no-print">إرسال</th>
+                  </tr>
+                </thead>
+                <tbody id="plansTableBody" class="divide-y divide-gray-200 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-schedule" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-gray-900">جدول العمل والإجازات الأسبوعية</h2>
+                <p id="scheduleWeekRange" class="text-xs text-blue-700 font-bold mt-0.5"></p>
+              </div>
+              <div class="flex gap-2 no-print">
+                <button onclick="resetScheduleToDefault()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-2 rounded-xl text-xs font-bold">إعادة الافتراضي</button>
+                <button onclick="window.print()" class="bg-blue-900 text-white px-3 py-2 rounded-xl text-xs font-bold">طباعة الجدول</button>
+              </div>
+            </div>
+            <div id="supScheduleTable" class="overflow-x-auto"></div>
+          </div>
+        </section>
+
+        <section id="view-chat" class="hidden space-y-4">
+          <div id="supChatContainer" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"></div>
+        </section>
+
+        <section id="view-eval" class="hidden space-y-6">
+          <div id="evalHighlights" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-base font-extrabold text-gray-900 mb-3">تقييمات الموظفين الأسبوعية والشهرية (من 10 نقاط)</h2>
+            <p class="text-xs text-gray-500 mb-4">5 نقاط تلقائية من النظام (حسب المهام المنجزة) + 5 نقاط يدوية يحددها المشرف (هود).</p>
+            <div id="evalGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <section id="view-team" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-gray-900">👥 إدارة الموظفين والحسابات والأرقام السرية</h2>
+                <p class="text-xs text-gray-500">إضافة موظف جديد، تعديل أو استبدال موظف، وتغيير الرقم السري للمشرف أو أي موظف</p>
+              </div>
+              <span class="text-[11px] font-bold bg-blue-100 text-blue-900 px-3 py-1 rounded-full">صلاحية المشرف فقط</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+              <h3 class="text-xs font-extrabold text-slate-800">➕ إضافة موظف جديد</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                <input type="text" id="newEmpName" placeholder="الاسم" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white font-bold" />
+                <input type="text" id="newEmpUsername" placeholder="اسم المستخدم" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+                <input type="text" id="newEmpPassword" placeholder="الرقم السري" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+                <select id="newEmpGender" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white font-bold">
+                  <option value="male">رجل 👨🏻</option>
+                  <option value="female">امرأة 👩🏻</option>
+                </select>
+                <button type="button" onclick="addEmployeeAccount()" class="bg-blue-900 hover:bg-blue-800 text-white font-extrabold rounded-xl px-4 py-2 text-xs shadow transition">إضافة الموظف</button>
+              </div>
+            </div>
+            <div id="teamAccountsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+
+        <section id="view-reports" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-base font-extrabold text-gray-900" data-i18n="tabReports">التقارير والتصدير</h2>
+              <div class="flex gap-2 no-print">
+                <button onclick="exportCSV()" class="bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Excel (CSV)</button>
+                <button onclick="window.print()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-xs font-bold">PDF / طباعة</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto mb-6">
+              <table class="w-full text-sm border border-gray-200">
+                <thead class="bg-gray-100 text-gray-700 text-xs">
+                  <tr><th class="py-2 px-3">الموظف</th><th class="py-2 px-3">المنجزة</th><th class="py-2 px-3">الجارية</th><th class="py-2 px-3">الوقت الكلي</th></tr>
+                </thead>
+                <tbody id="staffReportBody" class="divide-y divide-gray-200 text-center"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= STAFF VIEW ================= -->
+      <div id="staffView" class="hidden space-y-5">
+        <div class="bg-gradient-to-l from-indigo-900 to-blue-800 text-white p-5 rounded-2xl shadow flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-blue-200" data-i18n="staffWelcomeSub">واجهة تنفيذ المهام الخاصة بالموظف</p>
+            <h2 id="staffWelcomeName" class="text-xl font-extrabold mt-0.5"></h2>
+          </div>
+          <span class="bg-white/20 px-3 py-1.5 rounded-xl text-xs font-bold" data-i18n="execOnlyBadge">تنفيذ فقط</span>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-1 no-print">
+          <button onclick="switchStaffTab('tasks')" id="stab-tasks" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow">مهامي</button>
+          <button onclick="switchStaffTab('schedule')" id="stab-schedule" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">جدول العمل والإجازات</button>
+          <button onclick="switchStaffTab('chat')" id="stab-chat" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">دردشة الفريق (Chat)</button>
+          <button onclick="switchStaffTab('eval')" id="stab-eval" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border">تقييماتي والنجوم ⭐</button>
+        </div>
+
+        <div id="sview-tasks">
+          <div id="staffDailyInstructionsCard" class="bg-gradient-to-l from-amber-50 to-white border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-extrabold text-amber-950">📢 التعليمات والمهام اليومية من المشرف</h3>
+              <span class="text-[10px] font-extrabold bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-full">الشاشة الرئيسية</span>
+            </div>
+            <div id="staffDailyInstructionsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+          <div id="staffTasksList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+        <div id="sview-schedule" class="hidden"><div id="staffScheduleContainer" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100"></div></div>
+        <div id="sview-chat" class="hidden"><div id="staffChatContainer" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"></div></div>
+        <div id="sview-eval" class="hidden"><div id="staffEvalContainer" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100"></div></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="taskModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-extrabold text-gray-900" data-i18n="modalTitle">إرسال مهمة عمل جديدة</h3>
+        <button onclick="closeTaskModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="thLocation">الموقع / الشقة / المرفق</label>
+          <input type="text" id="modalLocation" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-bold bg-gray-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="thType">نوع التنظيف / الحالة</label>
+          <select id="modalTaskType" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-semibold bg-white"></select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-gray-700" data-i18n="selectStaffLabel">اختيار الموظفين المكلفين</label>
+            <button type="button" onclick="selectAllStaff()" class="text-xs text-blue-700 font-bold hover:underline" data-i18n="selectAllBtn">تحديد الجميع</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="modalStaffCheckboxes"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="notesLabel">ملاحظات إضافية</label>
+          <input type="text" id="modalNotes" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="attachLabel">إرفاق صورة / فيديو / ملف توضيحي (اختياري)</label>
+          <input type="file" id="modalAttachment" accept="image/*,video/*,.pdf,.doc,.docx" class="w-full text-xs border border-dashed border-blue-400 rounded-xl p-2 bg-blue-50/40" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t">
+        <button onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100" data-i18n="cancelBtn">إلغاء</button>
+        <button onclick="submitNewTask()" class="bg-blue-900 hover:bg-blue-800 text-white px-5 py-2 rounded-xl text-xs font-bold shadow" data-i18n="sendTaskBtn">إرسال المهمة وإشعار الموظف</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="completeModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-extrabold text-emerald-900" data-i18n="completeModalTitle">تأكيد إنجاز المهمة وإرسال إثبات</h3>
+        <button onclick="closeCompleteModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="completeTaskId" />
+      <p id="completeTaskLoc" class="text-sm font-bold text-gray-800"></p>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="proofAttachLabel">إرفاق صورة أو فيديو أو ملف بعد الإنجاز (اختياري)</label>
+        <input type="file" id="completeAttachment" accept="image/*,video/*,.pdf,.doc,.docx" class="w-full text-xs border border-dashed border-emerald-500 rounded-xl p-3 bg-emerald-50/40" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="notesLabel">ملاحظة الموظف</label>
+        <input type="text" id="completeNote" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="closeCompleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600" data-i18n="cancelBtn">إلغاء</button>
+        <button onclick="confirmCompleteTask()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow" data-i18n="confirmDoneBtn">تأكيد الإنجاز ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mediaModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 relative space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="mediaModalTitle" class="text-sm font-extrabold">المرفق</h3>
+        <button onclick="closeMediaModal()" class="text-gray-600 font-bold text-lg">✕</button>
+      </div>
+      <div id="mediaModalBody" class="flex flex-col items-center justify-center max-h-[70vh] overflow-auto gap-3"></div>
+    </div>
+  </div>
+
+  <div id="staffDetailModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-3">
+          <div id="sdmAvatarWrap" class="staff-avatar-badge text-2xl w-12 h-12"></div>
+          <div>
+            <h3 id="sdmName" class="text-base font-extrabold text-gray-900"></h3>
+            <p id="sdmStatusBadge" class="text-[11px] font-bold mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStaffDetailModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-red-100 text-gray-700 hover:text-red-600 font-bold text-lg">✕</button>
+      </div>
+      <div id="sdmActivityBox" class="p-3.5 rounded-xl border bg-slate-50 space-y-2 text-xs"></div>
+      <div class="border-t pt-3 space-y-2.5">
+        <h4 class="text-xs font-extrabold text-blue-950">📋 توجيه مهمة جديدة مباشرة لهذا الموظف</h4>
+        <input type="text" id="sdmQuickLoc" placeholder="الموقع / رقم الشقة / المرفق" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-gray-50" />
+        <select id="sdmQuickType" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
+          <option value="تنظيف ومسح الأرض">تنظيف ومسح الأرض</option>
+          <option value="تنظيف الشقة وفقاً لطلب الزبون">تنظيف الشقة وفقاً لطلب الزبون</option>
+          <option value="تنظيف الشقة في حالة جيك ان (Check-in)">تنظيف الشقة في حالة جيك ان (Check-in)</option>
+          <option value="تنظيف الشقة في حالة جيك اوت (Check-out)">تنظيف الشقة في حالة جيك اوت (Check-out)</option>
+          <option value="تنظيف بالمكنسة الكهربائية">تنظيف بالمكنسة الكهربائية</option>
+          <option value="تنظيف الشقة بعد أعمال الصيانة">تنظيف الشقة بعد أعمال الصيانة</option>
+          <option value="تنظيف وتعقيم إضافي">تنظيف وتعقيم إضافي</option>
+        </select>
+        <input type="text" id="sdmQuickNote" placeholder="ملاحظة إضافية (اختياري)" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-gray-50" />
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="sendQuickTaskFromStaffModal()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow transition">إرسال وتوجيه المهمة الآن</button>
+          <button type="button" onclick="closeStaffDetailModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="changePassModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 id="cpmTitle" class="text-sm font-extrabold text-gray-900">تغيير الرقم السري</h3>
+        <button type="button" onclick="closeChangePassModal()" class="text-gray-500 hover:text-red-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="cpmUsername" />
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الظاهر</label>
+          <input type="text" id="cpmDisplayName" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-gray-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الرقم السري الجديد</label>
+          <input type="text" id="cpmNewPassword" placeholder="أدخل الرقم السري الجديد" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">الملصق الشخصي</label>
+          <select id="cpmGender" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+            <option value="male">رجل 👨🏻</option>
+            <option value="female">امرأة 👩🏻</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="closeChangePassModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 bg-gray-100">إلغاء</button>
+        <button type="button" onclick="saveAccountEdit()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold hidden z-50"></div>
+
+  <script>
+    // ================= CONSTANTS & CONFIG =================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBRX5v6XFKVs-3YtL9poownMcut7FBxWAc",
+      authDomain: "shahan-tower-2026.firebaseapp.com",
+      databaseURL: "https://shahan-tower-2026-default-rtdb.firebaseio.com",
+      projectId: "shahan-tower-2026",
+      storageBucket: "shahan-tower-2026.firebasestorage.app",
+      messagingSenderId: "249618854939",
+      appId: "1:249618854939:web:b7e10db1ebd646800c34be",
+      measurementId: "G-F58193F95L"
+    };
+
+    const DEFAULT_ACCOUNTS = [
+      { username: "admin", password: "1234", name: "المشرف (هود)", role: "supervisor", gender: "male" },
+      { username: "sahil", password: "1111", name: "ساهل", role: "staff", gender: "male" },
+      { username: "burhan", password: "2222", name: "برهان", role: "staff", gender: "male" },
+      { username: "chira", password: "3333", name: "چرا", role: "staff", gender: "female" },
+      { username: "davin", password: "4444", name: "داڤين", role: "staff", gender: "female" }
+    ];
+
+    const MODEL_APTS = [301, 310, 1106, 1107, 1807, 1808];
+    const DAY_NAMES_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    const STD_CLEANING_TYPES = [
+      "تنظيف الشقة وفقاً لطلب الزبون", "تنظيف الشقة في حالة جيك ان (Check-in)",
+      "تنظيف الشقة في حالة جيك اوت (Check-out)", "تنظيف الشقة بعد أعمال الصيانة", "تنظيف خفيف"
+    ];
+    const MODEL_CLEANING_TYPES = [
+      "التنظيف الشامل بكل التفاصيل (شقة نموذجية)", "التنظيف الاعتيادي (شقة نموذجية)",
+      "مسح المعدات والأثاث ومسح الأرض تنظيف خفيف (شقة نموذجية)"
+    ];
+    const OFFICE_CLEANING_TYPES = ["تنظيف مكتب تجاري شامل", "تنظيف خفيف وإفراغ سلات المكتب", "تنظيف مكتب بعد الصيانة"];
+    const ROUTINE_FACILITIES = [
+      { id: "elev-1", title: "مصعد الضيوف رقم (1)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-2", title: "مصعد الضيوف رقم (2)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-3", title: "مصعد الضيوف رقم (3)", category: "المصاعد", desc: "تنظيف الكابينة والمرايا والأرضية وتعقيم الأزرار" },
+      { id: "elev-srv", title: "المصعد الخدمي (Service Elevator)", category: "المصاعد", desc: "تنظيف وتطهير المصعد الخدمي بالكامل" },
+      { id: "elev-doors", title: "تنظيف أبواب المصاعد من الجهة الخارجية", category: "حسب الخطة", desc: "تلميع وتنظيف أبواب المصاعد الخارجية" },
+      { id: "stairs-fr", title: "سلالم الطوارئ وأبوابها (جهة القرية الفرنسية)", category: "سلالم الطوارئ", desc: "كنس ومسح الدرج وتنظيف الدرابزين والأبواب" },
+      { id: "stairs-city", title: "سلالم الطوارئ وأبوابها (جهة المدينة)", category: "سلالم الطوارئ", desc: "كنس ومسح الدرج وتنظيف الدرابزين والأبواب" },
+      { id: "trash", title: "إخلاء النفايات والكراتين في كل الطوابق", category: "يومي روتيني", desc: "جمع وإخراج النفايات والكراتين من غرف الخدمات" },
+      { id: "corridor-eq", title: "تنظيف معدات الممرات من الغبار", category: "يومي روتيني", desc: "مسح وإزالة الغبار عن طفايات الحريق وصناديق الخدمات" },
+      { id: "vacuum", title: "تنظيف الممرات بالمكنسة الكهربائية", category: "يومي", desc: "تنظيف كاربيت الممرات بالمكنسة الكهربائية" },
+      { id: "carpet-wash", title: "غسيل كاربيت الممرات بالجهاز الخاص", category: "حسب الخطة", desc: "غسيل وتنظيف عميق للكاربيت" }
+    ];
+
+    const I18N = {
+      ar: {
+        dir: "rtl", appTitle: "نظام إدارة التدبير الفندقي", loginSubtitle: "برج شاهان السكني والتجاري — تسجيل الدخول",
+        towerName: "برج شاهان", usernameLabel: "اسم المستخدم", passwordLabel: "الرقم السري (Password)",
+        loginError: "اسم المستخدم أو الرقم السري غير صحيح!", loginBtn: "دخول إلى النظام", logoutBtn: "خروج",
+        notificationsTitle: "الإشعارات والتنبيهات", markAllRead: "مسح الكل",
+        tabDashboard: "لوحة المتابعة والمهام", tabApartments: "الشقق السكنية (268)", tabModels: "النموذجية (6)",
+        tabOffices: "المكاتب (78)", tabFacilities: "المصاعد والمرافق", tabPlans: "الخطط", tabReports: "التقارير والتصدير",
+        kpiPending: "قيد الانتظار", kpiActive: "قيد التنفيذ", kpiDone: "المنجزة", kpiTotal: "إجمالي الوحدات",
+        liveStaffTitle: "المواقع المباشرة لفريق العمل الآن", newTaskBtn: "+ إرسال مهمة جديدة", tasksLogTitle: "سجل المهام والمرفقات",
+        filterAll: "الكل", filterPending: "انتظار", filterActive: "جاري", filterDone: "منجز",
+        thLocation: "الموقع", thType: "نوع المهمة", thStaff: "الموظفون", thStatus: "الحالة", thMedia: "المرفقات", thTime: "المدة", thActions: "إجراء",
+        staffWelcomeSub: "واجهة تنفيذ المهام الخاصة بالموظف", execOnlyBadge: "تنفيذ فقط",
+        modalTitle: "إرسال مهمة عمل جديدة", selectStaffLabel: "اختيار الموظفين المكلفين", selectAllBtn: "تحديد الجميع",
+        notesLabel: "ملاحظات إضافية", attachLabel: "إرفاق صورة / فيديو / ملف توضيحي (اختياري)", cancelBtn: "إلغاء",
+        sendTaskBtn: "إرسال المهمة وإشعار الموظف", completeModalTitle: "تأكيد إنجاز المهمة وإرسال إثبات",
+        proofAttachLabel: "إرفاق صورة أو فيديو أو ملف بعد الإنجاز (اختياري)", confirmDoneBtn: "تأكيد الإنجاز ✓"
+      },
+      en: {
+        dir: "ltr", appTitle: "Housekeeping Management System", loginSubtitle: "Shahan Tower — Sign In",
+        towerName: "Shahan Tower", usernameLabel: "Username", passwordLabel: "Password",
+        loginError: "Invalid username or password!", loginBtn: "Sign In", logoutBtn: "Logout",
+        notificationsTitle: "Notifications", markAllRead: "Clear All",
+        tabDashboard: "Dashboard & Tasks", tabApartments: "Apartments (268)", tabModels: "Model Apts (6)",
+        tabOffices: "Offices (78)", tabFacilities: "Elevators & Facilities", tabPlans: "Plans", tabReports: "Reports & Export",
+        kpiPending: "Pending", kpiActive: "In Progress", kpiDone: "Completed", kpiTotal: "Total Units",
+        liveStaffTitle: "Live Staff Locations Now", newTaskBtn: "+ Assign New Task", tasksLogTitle: "Tasks & Attachments Log",
+        filterAll: "All", filterPending: "Pending", filterActive: "Active", filterDone: "Done",
+        thLocation: "Location", thType: "Task Type", thStaff: "Staff", thStatus: "Status", thMedia: "Media", thTime: "Duration", thActions: "Action",
+        staffWelcomeSub: "Staff Task Execution Portal", execOnlyBadge: "Execution Only",
+        modalTitle: "Assign New Work Task", selectStaffLabel: "Select Assigned Staff", selectAllBtn: "Select All",
+        notesLabel: "Additional Notes", attachLabel: "Attach Photo / Video / File (Optional)", cancelBtn: "Cancel",
+        sendTaskBtn: "Send Task & Notify Staff", completeModalTitle: "Confirm Completion & Upload Proof",
+        proofAttachLabel: "Attach Photo, Video or File after finishing (Optional)", confirmDoneBtn: "Confirm Completed ✓"
+      },
+      ku_ba: {
+        dir: "rtl", appTitle: "سیستەمێ رێڤەبرنا پاقژکرنێ", loginSubtitle: "تاوەرێ شاهان — چوونە ژوور",
+        towerName: "تاوەرێ شاهان", usernameLabel: "ناڤێ بکارئینەری", passwordLabel: "پاسوۆرد (ژمارا نهێنی)",
+        loginError: "ناڤێ بکارئینەری یان پاسوۆرد خەلەتە!", loginBtn: "چوونە د سیستەمی دا", logoutBtn: "دەرکەفتن",
+        notificationsTitle: "ئاگەهداری", markAllRead: "ژێبرنا هەمیان",
+        tabDashboard: "پانێلا چاڤدێری و کاران", tabApartments: "شوقە (268)", tabModels: "شوقێن نموونەیی (6)",
+        tabOffices: "ئۆفیس (78)", tabFacilities: "مەسعەد و جهێن گشتی", tabPlans: "پلان", tabReports: "راپۆرت و دەرئێخستن",
+        kpiPending: "ل هیڤیێ", kpiActive: "بەردەوام", kpiDone: "تمام بووین", kpiTotal: "هەمی یەکە",
+        liveStaffTitle: "جهێ کارمەندان نۆکە", newTaskBtn: "+ هنارتنا کارەکێ نوی", tasksLogTitle: "تۆمارا کار و فایلان",
+        filterAll: "هەمی", filterPending: "ل هیڤیێ", filterActive: "بەردەوام", filterDone: "تمام بوو",
+        thLocation: "جهـ", thType: "جۆرێ کاری", thStaff: "کارمەند", thStatus: "رەوش", thMedia: "وێنە/فایل", thTime: "دەم", thActions: "کریار",
+        staffWelcomeSub: "رووکارێ بجهئینانا کاران بۆ کارمەندی", execOnlyBadge: "بتنێ بجهئینان",
+        modalTitle: "هنارتنا کارەکێ نوی", selectStaffLabel: "هەلبژارتنا کارمەندان", selectAllBtn: "هەلبژارتنا هەمیان",
+        notesLabel: "تێبینی", attachLabel: "زێدەکرنا وێنە / ڤیدیۆ / فایل (ئارەزوومەندانە)", cancelBtn: "هەلوەشاندن",
+        sendTaskBtn: "هنارتنا کاری و ئاگەهداری", completeModalTitle: "تمامکرنا کاری و هنارتنا بەلگەی",
+        proofAttachLabel: "وێنە یان ڤیدیۆ پشتی تمامبوونێ (ئارەزوومەندانە)", confirmDoneBtn: "تمام بوو ✓"
+      },
+      ku_so: {
+        dir: "rtl", appTitle: "سیستەمی بەڕێوەبردنی پاککردنەوە", loginSubtitle: "تاوەری شاهان — چوونەژوورەوە",
+        towerName: "تاوەری شاهان", usernameLabel: "ناوی بەکارهێنەر", passwordLabel: "وشەی نهێنی",
+        loginError: "ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە!", loginBtn: "چوونەژوورەوە", logoutBtn: "چوونەدەرەوە",
+        notificationsTitle: "ئاگادارکردنەوەکان", markAllRead: "سڕینەوەی هەمووی",
+        tabDashboard: "داشبۆرد و ئەرکەکان", tabApartments: "شوقەکان (268)", tabModels: "شوقە نموونەییەکان (6)",
+        tabOffices: "ئۆفیسەکان (78)", tabFacilities: "مەسعەد و بەشەکان", tabPlans: "پلانەکان", tabReports: "ڕاپۆرت و دەرهێنان",
+        kpiPending: "چاوەڕێکراو", kpiActive: "لە جێبەجێکردندایە", kpiDone: "تەواوبوو", kpiTotal: "کۆی یەکەکان",
+        liveStaffTitle: "شوێنی ڕاستەوخۆی کارمەندان ئێستا", newTaskBtn: "+ ناردنی ئەرکی نوێ", tasksLogTitle: "تۆماری ئەرک و هاوپێچەکان",
+        filterAll: "هەمووی", filterPending: "چاوەڕێ", filterActive: "بەردەوام", filterDone: "تەواو",
+        thLocation: "شوێن", thType: "جۆری ئەرک", thStaff: "کارمەند", thStatus: "دۆخ", thMedia: "هاوپێچ", thTime: "ماوە", thActions: "کردار",
+        staffWelcomeSub: "ڕووکاری جێبەجێکردنی ئەرک بۆ کارمەند", execOnlyBadge: "تەنها جێبەجێکردن",
+        modalTitle: "ناردنی ئەرکێکی نوێ", selectStaffLabel: "هەڵبژاردنی کارمەندان", selectAllBtn: "هەڵبژاردنی هەمووی",
+        notesLabel: "تێبینی زیاتر", attachLabel: "هاوپێچکردنی وێنە / ڤیدیۆ / فایل (ئارەزوومەندانە)", cancelBtn: "پاشگەزبوونەوە",
+        sendTaskBtn: "ناردنی ئەرک و ئاگادارکردنەوە", completeModalTitle: "تەواوکردنی ئەرک و ناردنی بەڵگە",
+        proofAttachLabel: "هاوپێچکردنی وێنە یان ڤیدیۆ دوای تەواوکردن (ئارەزوومەندانە)", confirmDoneBtn: "پشتڕاستکردنەوەی تەواوبوون ✓"
+      }
+    };
+
+    function buildAllUnits() {
+      const units = [];
+      for (let f = 2; f <= 26; f++) {
+        for (let i = 1; i <= 10; i++) {
+          const num = f * 100 + i;
+          const spec = (i === 1 || i === 6) ? "غرفة وصالة ومطبخ، حمام، بلكون"
+            : (i === 3 || i === 4 || i === 8 || i === 9) ? "غرفتين وصالة ومطبخ، ٢ حمام، بلكون"
+            : (i === 10) ? "٣ غرف وصالة ومطبخ، ٣ حمام، ٣ بلكونات"
+            : "٣ غرف وصالة ومطبخ، ٣ حمام، ٢ بلكونات";
+          units.push({ number: num, floor: f, type: "apartment", isModel: MODEL_APTS.includes(num), tag: MODEL_APTS.includes(num) ? "نموذجية" : "سكنية", spec });
+        }
+      }
+      for (let i = 1; i <= 6; i++) units.push({ number: 2700 + i, floor: 27, type: "apartment", isModel: false, tag: "طابق 27", spec: "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      for (let i = 1; i <= 6; i++) {
+        const num = 2800 + i;
+        const isD = (num === 2802 || num === 2805);
+        units.push({ number: num, floor: 28, type: "apartment", isModel: false, tag: isD ? "دوبلكس (4+1)" : "طابق 28", spec: isD ? "شقة دوبلكس من طابقين (4+1)" : "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      }
+      for (let i = 1; i <= 4; i++) units.push({ number: 2900 + i, floor: 29, type: "apartment", isModel: false, tag: "طابق 29", spec: "٤ غرف + مطبخ + ٢ حمام + لوندري + ٢ بلكونات" });
+      [4201, 4202].forEach(num => units.push({ number: num, floor: 42, type: "apartment", isModel: false, tag: "بنتهاوس", spec: "بنتهاوس فاخر - الطابق ٤٢" }));
+      for (let f = 34; f <= 39; f++) {
+        for (let i = 1; i <= 13; i++) units.push({ number: f * 100 + i, floor: f, type: "office", isModel: false, tag: "مكتب", spec: `مكتب شركة تجارية - الطابق ${f}` });
+      }
+      return units;
+    }
+
+    const ALL_UNITS = buildAllUnits();
+
+    // ================= STATE =================
+    let currentLang = localStorage.getItem("shahan_lang") || "ar";
+    let currentUser = JSON.parse(localStorage.getItem("shahan_user") || "null");
+    let managedAccounts = JSON.parse(localStorage.getItem("shahan_accounts_v1") || "null") || [...DEFAULT_ACCOUNTS];
+    let STAFF_LIST = managedAccounts.filter(a => a.role === "staff").map(a => a.name);
+    let tasks = JSON.parse(localStorage.getItem("shahan_tasks_v3") || "[]");
+    let notifications = JSON.parse(localStorage.getItem("shahan_notifs_v3") || "[]");
+    let chatMessages = JSON.parse(localStorage.getItem("shahan_chat_v1") || "[]");
+    let dailyInstructions = JSON.parse(localStorage.getItem("shahan_daily_inst_v1") || "[]");
+    let evalScores = JSON.parse(localStorage.getItem("shahan_eval_v1") || "{}");
+    let plans = JSON.parse(localStorage.getItem("shahan_plans_v3") || "null") || [
+      { day: "السبت", type: "يومية", scope: "طوابق 2 - 15", task: "مكنسة كهربائية للممرات", staff: "ساهل" },
+      { day: "الأحد", type: "يومية", scope: "طوابق 16 - 29 و 42", task: "مكنسة كهربائية للممرات", staff: "برهان" },
+      { day: "الإثنين", type: "أسبوعية", scope: "المكاتب (34 - 39)", task: "تنظيف أبواب المصاعد الخارجية", staff: "چرا" }
+    ];
+    let scheduleData = JSON.parse(localStorage.getItem("shahan_schedule_v1") || "null");
+    let currentTaskFilter = "all";
+    let knownNotifIds = new Set(notifications.map(n => n.id));
+    let navHistory = [];
+    let currentActiveTab = "dashboard";
+    let selectedModalStaffName = null;
+
+    // Voice Recorder State
+    let mediaRecorder = null, voiceStream = null, voiceChunks = [], voiceTimerInterval = null;
+    let voiceSeconds = 0, voiceState = "idle", voiceBlobUrl = null;
+
+    // Firebase Sync
+    let cloudDb = null, isCloudConnected = false;
+
+    function getCurrentWeekKey() {
+      const d = new Date(), sat = new Date(d);
+      sat.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+      return sat.toISOString().slice(0, 10);
+    }
+    const DEFAULT_OFF_DAYS = { "المشرف (هود)": 5, "ساهل": 5, "برهان": 3, "چرا": 5, "داڤين": 5 };
+    if (!scheduleData || scheduleData.weekKey !== getCurrentWeekKey()) {
+      scheduleData = { weekKey: getCurrentWeekKey(), offDays: { ...DEFAULT_OFF_DAYS } };
+      localStorage.setItem("shahan_schedule_v1", JSON.stringify(scheduleData));
+    }
+
+    // ================= CLOUD STORAGE SYNC (CLEAN, NO MONKEY-PATCHING) =================
+    function syncSave(key, path, data) {
+      try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { console.warn(e); showToast("ذاكرة الجهاز ممتلئة"); }
+      if (isCloudConnected && cloudDb && path) {
+        try { cloudDb.ref(path).set(data); } catch (e) { console.warn("Cloud sync error:", e); }
+      }
+    }
+
+    function updateCloudBadge(online) {
+      const badge = document.getElementById("cloudSyncBadge");
+      if (!badge) return;
+      if (online) {
+        badge.textContent = "🟢 متصل سحابياً";
+        badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-emerald-500/20 text-emerald-200 border-emerald-400/50 whitespace-nowrap";
+      } else {
+        badge.textContent = "🟡 وضع محلي";
+        badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-lg border bg-amber-500/20 text-amber-200 border-amber-400/50 whitespace-nowrap";
+      }
+    }
+
+    function initFirebaseSync() {
+      if (!FIREBASE_CONFIG.databaseURL || typeof firebase === "undefined") { updateCloudBadge(false); return; }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        cloudDb = firebase.database();
+        isCloudConnected = true;
+        updateCloudBadge(true);
+
+        cloudDb.ref("shahan/tasks").on("value", s => {
+          const val = s.val();
+          if (val) {
+            tasks = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            localStorage.setItem("shahan_tasks_v3", JSON.stringify(tasks));
+            renderDashboard(); renderStaffView(); renderReports();
+          }
+        });
+        cloudDb.ref("shahan/chat").on("value", s => {
+          const val = s.val(); if (!val) return;
+          chatMessages = Object.values(val).filter(m => m && m.sender).sort((a, b) => (a.id || 0) - (b.id || 0));
+          try { localStorage.setItem("shahan_chat_v1", JSON.stringify(chatMessages)); } catch {}
+          renderChatUI();
+        });
+        cloudDb.ref("shahan/notifications").on("value", s => {
+          const val = s.val();
+          if (val) {
+            const parsed = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            const myTarget = currentUser ? (currentUser.role === "supervisor" ? "supervisor" : currentUser.name) : "";
+            let hasNew = false;
+            parsed.forEach(n => {
+              if (!knownNotifIds.has(n.id)) {
+                knownNotifIds.add(n.id);
+                if (myTarget && n.target === myTarget && !n.read) hasNew = true;
+              }
+            });
+            notifications = parsed;
+            localStorage.setItem("shahan_notifs_v3", JSON.stringify(notifications));
+            renderNotifications();
+            if (hasNew) triggerAlertEffects();
+          }
+        });
+        cloudDb.ref("shahan/schedule").on("value", s => { if (s.val()) { scheduleData = s.val(); localStorage.setItem("shahan_schedule_v1", JSON.stringify(scheduleData)); renderSchedule(); } });
+        cloudDb.ref("shahan/eval").on("value", s => { if (s.val()) { evalScores = s.val(); localStorage.setItem("shahan_eval_v1", JSON.stringify(evalScores)); renderEvaluations(); } });
+        cloudDb.ref("shahan/dailyInstructions").on("value", s => {
+          const val = s.val();
+          if (val) {
+            dailyInstructions = (Array.isArray(val) ? val : Object.values(val)).sort((a, b) => (b.id || 0) - (a.id || 0));
+            localStorage.setItem("shahan_daily_inst_v1", JSON.stringify(dailyInstructions));
+            renderDailyInstructions();
+          }
+        });
+        cloudDb.ref("shahan/accounts").on("value", s => {
+          const val = s.val();
+          if (val) {
+            managedAccounts = Array.isArray(val) ? val : Object.values(val);
+            localStorage.setItem("shahan_accounts_v1", JSON.stringify(managedAccounts));
+            syncStaffListFromAccounts(); renderTeamManagement(); renderDashboard();
+          }
+        });
+      } catch (e) { console.warn("Firebase init error:", e); updateCloudBadge(false); }
+    }
+
+    // ================= HELPERS =================
+    function getStaffSticker(name) {
+      const acc = managedAccounts.find(a => a.name === name);
+      return (acc?.gender === "female") ? "👩🏻‍💼" : "👨🏻‍💼";
+    }
+
+    function getWorkAnimationHTML(taskType = "", status = "idle") {
+      if (status === "paused") return `<span class="work-anim-wrap text-base" title="في استراحة">☕</span>`;
+      if (status !== "in_progress") return `<span class="work-anim-wrap text-sm opacity-70" title="متاح">✅</span>`;
+      const txt = String(taskType).toLowerCase();
+      if (txt.includes("مكنسة") || txt.includes("كاربيت") || txt.includes("vacuum")) return `<span class="work-anim-wrap"><span class="anim-vacuum text-base">🔌</span></span>`;
+      if (txt.includes("صيانة") || txt.includes("maintenance")) return `<span class="work-anim-wrap"><span class="anim-wrench text-base">🔧</span></span>`;
+      if (txt.includes("تعقيم") || txt.includes("تلميع") || txt.includes("مرايا") || txt.includes("مصعد")) return `<span class="work-anim-wrap"><span class="anim-polish text-base">✨</span></span>`;
+      return `<span class="work-anim-wrap"><span class="anim-mop text-base">🧹</span></span>`;
+    }
+
+    function formatDurationMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function getActiveWorkSeconds(t) {
+      if (!t.startedTimestamp) return 0;
+      const endRef = t.status === "completed" ? (t.completedTimestamp || Date.now()) : (t.status === "paused" && t.pausedAtTimestamp ? t.pausedAtTimestamp : Date.now());
+      return Math.max(1, Math.floor((endRef - t.startedTimestamp - (t.totalPausedMs || 0)) / 1000));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    function triggerAlertEffects() {
+      try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 400]); } catch {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const play = (freq, start, dur) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = "triangle"; osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+          gain.gain.setValueAtTime(0.35, ctx.currentTime + start);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + start); osc.stop(ctx.currentTime + start + dur);
+        };
+        play(784, 0, 0.2); play(1046.5, 0.22, 0.35);
+      } catch {}
+    }
+
+    function syncStaffListFromAccounts() {
+      STAFF_LIST = managedAccounts.filter(a => a.role === "staff").map(a => a.name);
+      const cbBox = document.getElementById("modalStaffCheckboxes");
+      if (cbBox) {
+        cbBox.innerHTML = STAFF_LIST.map(name => `
+          <label class="flex items-center gap-2 p-2 border rounded-xl cursor-pointer hover:bg-blue-50">
+            <input type="checkbox" name="staffCb" value="${name}" class="w-4 h-4" />
+            <span class="text-base">${getStaffSticker(name)}</span>
+            <span class="font-bold text-xs">${name}</span>
+          </label>
+        `).join("");
+      }
+    }
+
+    // ================= LANGUAGE & CLOCK =================
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("shahan_lang", lang);
+      const dict = I18N[lang];
+      document.documentElement.dir = dict.dir;
+      document.documentElement.lang = lang.startsWith("ku") ? "ku" : lang;
+      document.getElementById("headerLangSelect").value = lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.className = btn.getAttribute("data-lang") === lang
+          ? "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-blue-900 text-white border-blue-900"
+          : "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-gray-100 text-gray-700 border-gray-300";
+      });
+    }
+
+    function updateHeaderClockAndTimers() {
+      const now = new Date();
+      const locale = currentLang === "en" ? "en-US" : "ar-IQ";
+      const timeStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+      const dateStr = now.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      ["liveClock", "liveClockMob"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = timeStr; });
+      ["liveDateDay", "liveDateDayMob"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = dateStr; });
+
+      document.querySelectorAll("[data-task-timer]").forEach(el => {
+        const t = tasks.find(x => Number(x.id) === Number(el.getAttribute("data-task-timer")));
+        if (!t) return;
+        if (t.status === "in_progress") el.textContent = formatDurationMMSS(getActiveWorkSeconds(t));
+        else if (t.status === "paused") el.textContent = `⏸ استراحة (${formatDurationMMSS(Math.max(0, Math.floor((Date.now() - (t.pausedAtTimestamp || Date.now())) / 1000)))})`;
+      });
+      const recTimerEl = document.getElementById("voiceRecTimer");
+      if (recTimerEl && voiceState === "recording") recTimerEl.textContent = formatDurationMMSS(voiceSeconds);
+    }
+
+    // ================= AUTH =================
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value.trim();
+      const found = managedAccounts.find(a => a.username.toLowerCase() === u && String(a.password) === p);
+      if (!found) { document.getElementById("loginError").classList.remove("hidden"); return; }
+      document.getElementById("loginError").classList.add("hidden");
+      currentUser = found;
+      localStorage.setItem("shahan_user", JSON.stringify(found));
+      applyUserView();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem("shahan_user");
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    }
+
+    function applyUserView() {
+      if (!currentUser) {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("mainApp").classList.add("hidden");
+        return;
+      }
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("currentUserBadge").textContent = currentUser.name;
+      if (currentUser.role === "supervisor") {
+        document.getElementById("supervisorNav").classList.remove("hidden");
+        document.getElementById("supervisorView").classList.remove("hidden");
+        document.getElementById("staffView").classList.add("hidden");
+      } else {
+        document.getElementById("supervisorNav").classList.add("hidden");
+        document.getElementById("supervisorView").classList.add("hidden");
+        document.getElementById("staffView").classList.remove("hidden");
+        document.getElementById("staffWelcomeName").textContent = currentUser.name;
+      }
+      renderAll();
+    }
+
+    // ================= NAVIGATION =================
+    function updateBackButtonUI() {
+      const btn = document.getElementById("globalBackBtn");
+      if (btn) btn.classList.toggle("hidden", navHistory.length === 0);
+    }
+
+    function switchTab(tabName) {
+      if (currentActiveTab && currentActiveTab !== tabName) {
+        navHistory.push({ type: "sup", tab: currentActiveTab });
+        if (navHistory.length > 20) navHistory.shift();
+      }
+      currentActiveTab = tabName;
+      ["dashboard", "apartments", "models", "offices", "facilities", "plans", "schedule", "chat", "eval", "team", "reports"].forEach(t => {
+        document.getElementById(`view-${t}`)?.classList.add("hidden");
+        document.getElementById(`tab-${t}`)?.classList.remove("tab-active");
+      });
+      document.getElementById(`view-${tabName}`)?.classList.remove("hidden");
+      document.getElementById(`tab-${tabName}`)?.classList.add("tab-active");
+      if (tabName === "chat") renderChatUI();
+      if (tabName === "schedule") renderSchedule();
+      if (tabName === "eval") renderEvaluations();
+      if (tabName === "team") renderTeamManagement();
+      updateBackButtonUI();
+    }
+
+    function switchStaffTab(tabName) {
+      if (currentActiveTab && currentActiveTab !== tabName) {
+        navHistory.push({ type: "staff", tab: currentActiveTab });
+        if (navHistory.length > 20) navHistory.shift();
+      }
+      currentActiveTab = tabName;
+      ["tasks", "schedule", "chat", "eval"].forEach(t => {
+        document.getElementById(`sview-${t}`)?.classList.add("hidden");
+        const b = document.getElementById(`stab-${t}`);
+        if (b) b.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border whitespace-nowrap";
+      });
+      document.getElementById(`sview-${tabName}`)?.classList.remove("hidden");
+      const active = document.getElementById(`stab-${tabName}`);
+      if (active) active.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow whitespace-nowrap";
+      if (tabName === "chat") renderChatUI();
+      if (tabName === "schedule") renderSchedule();
+      if (tabName === "eval") renderEvaluations();
+      updateBackButtonUI();
+    }
+
+    function goBackStep() {
+      const notifPanel = document.getElementById("notifPanel");
+      if (notifPanel && !notifPanel.classList.contains("hidden")) { notifPanel.classList.add("hidden"); return; }
+      for (const [id, fn] of [["taskModal", closeTaskModal], ["completeModal", closeCompleteModal], ["mediaModal", closeMediaModal], ["staffDetailModal", closeStaffDetailModal], ["changePassModal", closeChangePassModal]]) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains("hidden")) { fn(); return; }
+      }
+      if (navHistory.length === 0) return;
+      const prev = navHistory.pop();
+      currentActiveTab = prev.tab;
+      if (prev.type === "sup") {
+        ["dashboard", "apartments", "models", "offices", "facilities", "plans", "schedule", "chat", "eval", "team", "reports"].forEach(t => {
+          document.getElementById(`view-${t}`)?.classList.add("hidden");
+          document.getElementById(`tab-${t}`)?.classList.remove("tab-active");
+        });
+        document.getElementById(`view-${prev.tab}`)?.classList.remove("hidden");
+        document.getElementById(`tab-${prev.tab}`)?.classList.add("tab-active");
+      } else {
+        ["tasks", "schedule", "chat", "eval"].forEach(t => {
+          document.getElementById(`sview-${t}`)?.classList.add("hidden");
+          const b = document.getElementById(`stab-${t}`);
+          if (b) b.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-gray-700 border whitespace-nowrap";
+        });
+        document.getElementById(`sview-${prev.tab}`)?.classList.remove("hidden");
+        const active = document.getElementById(`stab-${prev.tab}`);
+        if (active) active.className = "px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 text-white shadow whitespace-nowrap";
+      }
+      updateBackButtonUI();
+    }
+
+    // ================= NOTIFICATIONS =================
+    function pushNotification(recipients, text, type = "task", refId = null) {
+      const now = new Date();
+      const fullTime = now.toLocaleDateString("ar-IQ", { weekday: "short", month: "short", day: "numeric" }) + " - " + now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      const senderTarget = currentUser ? (currentUser.role === "supervisor" ? "supervisor" : currentUser.name) : "";
+      let shouldAlertLocally = false;
+      [...new Set(recipients.filter(Boolean))].forEach(target => {
+        const nid = Date.now() + Math.floor(Math.random() * 100000);
+        notifications.unshift({ id: nid, target, text, type, refId, time: fullTime, read: false });
+        knownNotifIds.add(nid);
+        if (target === senderTarget) shouldAlertLocally = true;
+      });
+      if (notifications.length > 150) notifications = notifications.slice(0, 150);
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+      if (shouldAlertLocally) triggerAlertEffects();
+    }
+
+    function renderNotifications() {
+      if (!currentUser) return;
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      const myNotifs = notifications.filter(n => n.target === myTarget);
+      const unread = myNotifs.filter(n => !n.read).length;
+      const badge = document.getElementById("notifBadge");
+      if (badge) { badge.textContent = unread; badge.classList.toggle("hidden", unread === 0); }
+      const list = document.getElementById("notifList");
+      if (!list) return;
+      list.innerHTML = myNotifs.length === 0
+        ? `<p class="text-center text-gray-400 py-4">لا توجد إشعارات حالياً</p>`
+        : myNotifs.slice(0, 20).map(n => `
+          <div onclick="openNotificationTarget(${n.id})" class="p-3 rounded-xl border cursor-pointer transition hover:shadow-md ${n.read ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-300'}">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-bold text-gray-900 leading-snug">${n.text}</p>
+              ${!n.read ? '<span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0 mt-1"></span>' : ''}
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <p class="text-[10px] text-gray-500 font-semibold">${n.time}</p>
+              <span class="text-[10px] font-extrabold text-blue-800 bg-white px-2 py-0.5 rounded-lg border border-blue-200">فتح ←</span>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function openNotificationTarget(notifId) {
+      const n = notifications.find(x => x.id === notifId);
+      if (!n) return;
+      n.read = true;
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+      document.getElementById("notifPanel")?.classList.add("hidden");
+      if (!currentUser) return;
+      const highlight = (elId) => setTimeout(() => {
+        const el = document.getElementById(elId);
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("highlight-pulse"); void el.offsetWidth; el.classList.add("highlight-pulse"); }
+      }, 120);
+      if (n.type === "chat" || n.text.includes("الدردشة")) { currentUser.role === "supervisor" ? switchTab("chat") : switchStaffTab("chat"); highlight("chatMessagesBox"); }
+      else if (n.type === "schedule" || n.text.includes("الإجازات")) { currentUser.role === "supervisor" ? switchTab("schedule") : switchStaffTab("schedule"); }
+      else if (n.type === "eval" || n.text.includes("تقييم")) { currentUser.role === "supervisor" ? switchTab("eval") : switchStaffTab("eval"); }
+      else if (n.type === "instruction" || n.text.includes("تعليمات يومية")) {
+        if (currentUser.role === "supervisor") { switchTab("dashboard"); highlight("supDailyInstructionsList"); }
+        else { switchStaffTab("tasks"); highlight("staffDailyInstructionsCard"); }
+      } else {
+        if (currentUser.role === "supervisor") { switchTab("dashboard"); if (n.refId) highlight(`task-row-${n.refId}`); }
+        else { switchStaffTab("tasks"); if (n.refId) highlight(`staff-task-card-${n.refId}`); }
+      }
+    }
+
+    function toggleNotifications() { document.getElementById("notifPanel")?.classList.toggle("hidden"); renderNotifications(); }
+    function clearMyNotifications() {
+      if (!currentUser) return;
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      notifications = notifications.filter(n => n.target !== myTarget);
+      syncSave("shahan_notifs_v3", "shahan/notifications", notifications);
+      renderNotifications();
+    }
+
+    // ================= MEDIA HELPER =================
+    function readFileAsDataURL(fileInput) {
+      return new Promise(resolve => {
+        if (!fileInput || !fileInput.files || !fileInput.files[0]) return resolve(null);
+        const file = fileInput.files[0];
+        if (file.size > 10 * 1024 * 1024) {
+          alert("حجم الملف أكبر من 10MB، سيتم حفظ اسمه فقط لضمان سرعة المزامنة.");
+          return resolve({ name: file.name, type: file.type, dataUrl: null });
+        }
+        const reader = new FileReader();
+        reader.onload = e => resolve({ name: file.name, type: file.type, dataUrl: e.target.result });
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openMediaModal(title, attachment) {
+      document.getElementById("mediaModalTitle").textContent = title + " - " + attachment.name;
+      const body = document.getElementById("mediaModalBody");
+      if (!attachment.dataUrl) body.innerHTML = `<p class="text-sm text-gray-600 p-4">تم إرفاق الملف: <b>${attachment.name}</b></p>`;
+      else if (attachment.type.startsWith("image/")) body.innerHTML = `<img src="${attachment.dataUrl}" class="max-h-[60vh] rounded-xl shadow" />`;
+      else if (attachment.type.startsWith("video/")) body.innerHTML = `<video src="${attachment.dataUrl}" controls class="max-h-[60vh] rounded-xl shadow w-full"></video>`;
+      else body.innerHTML = `<a href="${attachment.dataUrl}" download="${attachment.name}" class="bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold">تحميل الملف: ${attachment.name}</a>`;
+      document.getElementById("mediaModal").classList.remove("hidden"); document.getElementById("mediaModal").classList.add("flex");
+    }
+    function closeMediaModal() { document.getElementById("mediaModal").classList.add("hidden"); document.getElementById("mediaModal").classList.remove("flex"); }
+
+    // ================= DAILY INSTRUCTIONS =================
+    function publishDailyInstruction() {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      const title = (document.getElementById("dailyInstTitle")?.value || "").trim();
+      const body = (document.getElementById("dailyInstBody")?.value || "").trim();
+      if (!title && !body) { alert("يرجى كتابة عنوان أو نص التعليمات اليومية."); return; }
+      const now = new Date();
+      dailyInstructions.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        title: title || "تعليمات يومية", body, author: currentUser.name,
+        time: now.toLocaleDateString("ar-IQ", { weekday: "short", month: "short", day: "numeric" }) + " - " + now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })
+      });
+      syncSave("shahan_daily_inst_v1", "shahan/dailyInstructions", dailyInstructions);
+      document.getElementById("dailyInstTitle").value = ""; document.getElementById("dailyInstBody").value = "";
+      pushNotification(STAFF_LIST, `📢 تعليمات يومية جديدة: ${title || "تعليمات يومية"}`, "instruction");
+      renderDailyInstructions(); showToast("تم نشر التعليمات اليومية للموظفين ✓");
+    }
+
+    function deleteDailyInstruction(id) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      dailyInstructions = dailyInstructions.filter(x => Number(x.id) !== Number(id));
+      syncSave("shahan_daily_inst_v1", "shahan/dailyInstructions", dailyInstructions);
+      renderDailyInstructions();
+    }
+
+    function renderDailyInstructions() {
+      const supList = document.getElementById("supDailyInstructionsList");
+      const staffList = document.getElementById("staffDailyInstructionsList");
+      if (supList) {
+        supList.innerHTML = dailyInstructions.length ? dailyInstructions.map(d => `
+          <div class="border border-amber-200 bg-amber-50/70 rounded-xl p-3 flex items-start justify-between gap-2">
+            <div><p class="text-xs font-extrabold text-amber-950">${d.title}</p><p class="text-xs text-gray-700 mt-0.5">${d.body}</p><p class="text-[10px] text-gray-500 mt-1">${d.author} • ${d.time}</p></div>
+            <button type="button" onclick="deleteDailyInstruction(${d.id})" class="text-red-600 text-xs font-extrabold hover:underline shrink-0">حذف</button>
+          </div>
+        `).join("") : `<p class="text-xs text-gray-400 col-span-full">لم يتم نشر تعليمات يومية بعد.</p>`;
+      }
+      if (staffList) {
+        staffList.innerHTML = dailyInstructions.length ? dailyInstructions.map(d => `
+          <div class="bg-white border border-amber-200 rounded-xl p-3 shadow-xs">
+            <p class="text-xs font-extrabold text-amber-950">${d.title}</p><p class="text-xs text-gray-700 mt-1 leading-relaxed">${d.body}</p><p class="text-[10px] text-gray-400 mt-1.5">${d.time}</p>
+          </div>
+        `).join("") : `<p class="text-xs text-amber-800/70 col-span-full">لا توجد تعليمات إضافية من المشرف اليوم.</p>`;
+      }
+    }
+
+    // ================= TASKS =================
+    function openTaskModal(location = "", category = "apt") {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      document.getElementById("modalLocation").value = location;
+      document.getElementById("modalNotes").value = "";
+      document.getElementById("modalAttachment").value = "";
+      document.querySelectorAll("input[name='staffCb']").forEach(cb => cb.checked = false);
+      const opts = category === "model" ? MODEL_CLEANING_TYPES : category === "office" ? OFFICE_CLEANING_TYPES : category === "facility" ? ["تنفيذ المهمة بالكامل", "تنظيف وتعقيم إضافي"] : STD_CLEANING_TYPES;
+      document.getElementById("modalTaskType").innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join("");
+      document.getElementById("taskModal").classList.remove("hidden"); document.getElementById("taskModal").classList.add("flex");
+    }
+    function closeTaskModal() { document.getElementById("taskModal").classList.add("hidden"); document.getElementById("taskModal").classList.remove("flex"); }
+    function selectAllStaff() {
+      const cbs = document.querySelectorAll("input[name='staffCb']");
+      const allChecked = Array.from(cbs).every(c => c.checked);
+      cbs.forEach(c => c.checked = !allChecked);
+    }
+
+    async function submitNewTask() {
+      const location = document.getElementById("modalLocation").value.trim();
+      const taskType = document.getElementById("modalTaskType").value;
+      const notes = document.getElementById("modalNotes").value.trim();
+      const selectedStaff = Array.from(document.querySelectorAll("input[name='staffCb']:checked")).map(c => c.value.trim());
+      if (!location || selectedStaff.length === 0) { alert("يرجى تحديد الموقع واختيار موظف واحد على الأقل."); return; }
+      const attachment = await readFileAsDataURL(document.getElementById("modalAttachment"));
+      const newTask = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        date: new Date().toLocaleDateString("ar-IQ"), location, taskType, notes, assignees: selectedStaff,
+        status: "pending", createdAt: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),
+        startedAt: null, startedTimestamp: null, completedAt: null, durationText: null, durationSeconds: 0,
+        completedBy: null, supervisorAttachment: attachment, staffAttachment: null, staffNote: "", totalPausedMs: 0
+      };
+      tasks.unshift(newTask);
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(selectedStaff, `📋 مهمة جديدة: ${location} (${taskType})`, "task", newTask.id);
+      renderDashboard(); renderStaffView(); closeTaskModal();
+      showToast("تم إرسال المهمة بنجاح إلى: " + selectedStaff.join("، "));
+    }
+
+    function startTask(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || !currentUser) return;
+      t.status = "in_progress"; t.startedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.startedTimestamp = Date.now(); t.activeStaff = currentUser.name; t.totalPausedMs = 0;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `⏳ بدأ ${currentUser.name} تنفيذ المهمة: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast("▶️ تم بدء تنفيذ المهمة واحتساب الوقت الآن");
+    }
+
+    function pauseTaskForBreak(taskId) {
+      if (!currentUser) return;
+      const reason = prompt("سبب الاستراحة (مثال: وقت الأكل، راحة قصيرة):") || "استراحة";
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || t.status !== "in_progress") return;
+      t.status = "paused"; t.pausedAtTimestamp = Date.now(); t.breakReason = reason.trim();
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `⏸ أخذ ${currentUser.name} استراحة (${t.breakReason}) في: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast(`⏸ تم إيقاف عداد العمل مؤقتاً (${t.breakReason})`);
+    }
+
+    function resumeTaskFromBreak(taskId) {
+      if (!currentUser) return;
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || t.status !== "paused") return;
+      t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, Date.now() - (t.pausedAtTimestamp || Date.now()));
+      t.pausedAtTimestamp = null; t.status = "in_progress"; t.activeStaff = currentUser.name;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `▶️ عاد ${currentUser.name} لاستئناف العمل في: ${t.location}`, "task", t.id);
+      renderDashboard(); renderStaffView(); showToast("▶️ تم استئناف العمل واحتساب الوقت الفعلي");
+    }
+
+    function quickFinishTask(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t || !currentUser) return;
+      const now = Date.now();
+      if (t.status === "paused" && t.pausedAtTimestamp) { t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, now - t.pausedAtTimestamp); t.pausedAtTimestamp = null; }
+      const diffSec = getActiveWorkSeconds({ ...t, status: "completed", completedTimestamp: now });
+      t.status = "completed"; t.completedTimestamp = now;
+      t.completedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.durationSeconds = diffSec; t.durationText = `${Math.floor(diffSec / 60)} د ${diffSec % 60} ث`; t.completedBy = currentUser.name;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `✅ تم إنجاز المهمة: ${t.location} بواسطة ${currentUser.name} (${t.durationText})`, "task_done", t.id);
+      renderDashboard(); renderStaffView(); renderReports(); showToast(`⏹ تم إنهاء المهمة (${t.durationText}) وإشعار المشرف!`);
+    }
+
+    function openCompleteModal(taskId) {
+      const t = tasks.find(x => Number(x.id) === Number(taskId));
+      if (!t) return;
+      document.getElementById("completeTaskId").value = taskId;
+      document.getElementById("completeTaskLoc").textContent = "📍 " + t.location;
+      document.getElementById("completeAttachment").value = ""; document.getElementById("completeNote").value = "";
+      document.getElementById("completeModal").classList.remove("hidden"); document.getElementById("completeModal").classList.add("flex");
+    }
+    function closeCompleteModal() { document.getElementById("completeModal").classList.add("hidden"); document.getElementById("completeModal").classList.remove("flex"); }
+
+    async function confirmCompleteTask() {
+      const t = tasks.find(x => Number(x.id) === Number(document.getElementById("completeTaskId").value));
+      if (!t || !currentUser) return;
+      const attachment = await readFileAsDataURL(document.getElementById("completeAttachment"));
+      const note = document.getElementById("completeNote").value.trim();
+      const now = Date.now();
+      if (t.status === "paused" && t.pausedAtTimestamp) { t.totalPausedMs = (t.totalPausedMs || 0) + Math.max(0, now - t.pausedAtTimestamp); t.pausedAtTimestamp = null; }
+      const diffSec = getActiveWorkSeconds({ ...t, status: "completed", completedTimestamp: now });
+      t.status = "completed"; t.completedTimestamp = now;
+      t.completedAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      t.durationSeconds = diffSec; t.durationText = `${Math.floor(diffSec / 60)} د ${diffSec % 60} ث`; t.completedBy = currentUser.name;
+      if (attachment) t.staffAttachment = attachment; if (note) t.staffNote = note;
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification(["supervisor"], `✅ تم إنجاز المهمة مع مرفق: ${t.location} بواسطة ${currentUser.name} (${t.durationText})`, "task_done", t.id);
+      closeCompleteModal(); renderDashboard(); renderStaffView(); renderReports();
+      showToast(`⏹ تم إيقاف الوقت وإرسال إثبات الإنجاز للمشرف (${t.durationText}) ✓`);
+    }
+
+    function deleteTask(id) {
+      if (!confirm("حذف المهمة؟")) return;
+      tasks = tasks.filter(t => Number(t.id) !== Number(id));
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      renderDashboard(); renderStaffView(); renderReports();
+    }
+    function filterTasks(s) { currentTaskFilter = s; renderDashboard(); }
+
+    // ================= DASHBOARD & STAFF DETAIL MODAL =================
+    function openStaffDetailModal(name) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      selectedModalStaffName = name;
+      const active = tasks.find(t => (t.status === "in_progress" || t.status === "paused") && (t.activeStaff === name || t.assignees.includes(name)));
+      const pendingList = tasks.filter(t => t.status === "pending" && t.assignees.includes(name));
+      document.getElementById("sdmAvatarWrap").innerHTML = getStaffSticker(name);
+      document.getElementById("sdmName").textContent = name;
+      const statusBadge = document.getElementById("sdmStatusBadge");
+      const actBox = document.getElementById("sdmActivityBox");
+      if (!active) {
+        statusBadge.textContent = "🟢 متوفر حالياً"; statusBadge.className = "text-[11px] font-extrabold text-emerald-700";
+        actBox.innerHTML = `<p class="font-bold text-gray-700">لا توجد مهمة جارية حالياً.</p><p class="text-gray-500">مهام قيد الانتظار: <b>${pendingList.length}</b></p>`;
+      } else if (active.status === "paused") {
+        statusBadge.textContent = "⏸ في استراحة"; statusBadge.className = "text-[11px] font-extrabold text-amber-700";
+        actBox.innerHTML = `<div class="flex items-center justify-between gap-2"><div><p class="font-extrabold text-amber-900">📍 ${active.location}</p><p class="text-gray-700">${active.taskType}</p>${active.breakReason ? `<p class="text-amber-800 font-bold mt-1">☕ السبب: ${active.breakReason}</p>` : ""}</div>${getWorkAnimationHTML(active.taskType, "paused")}</div><p class="font-mono font-bold text-amber-700" data-task-timer="${active.id}">⏸ استراحة</p>`;
+      } else {
+        statusBadge.textContent = "🔵 مشغول (يعمل الآن)"; statusBadge.className = "text-[11px] font-extrabold text-blue-700";
+        actBox.innerHTML = `<div class="flex items-center justify-between gap-2"><div><p class="font-extrabold text-blue-950">📍 ${active.location}</p><p class="text-gray-700">${active.taskType}</p></div>${getWorkAnimationHTML(active.taskType, "in_progress")}</div><p class="font-mono font-bold text-blue-700" data-task-timer="${active.id}">${formatDurationMMSS(getActiveWorkSeconds(active))}</p>`;
+      }
+      document.getElementById("sdmQuickLoc").value = ""; document.getElementById("sdmQuickNote").value = "";
+      document.getElementById("staffDetailModal").classList.remove("hidden"); document.getElementById("staffDetailModal").classList.add("flex");
+    }
+    function closeStaffDetailModal() { document.getElementById("staffDetailModal").classList.add("hidden"); document.getElementById("staffDetailModal").classList.remove("flex"); }
+
+    function sendQuickTaskFromStaffModal() {
+      if (!selectedModalStaffName) return;
+      const location = document.getElementById("sdmQuickLoc").value.trim();
+      if (!location) { alert("يرجى كتابة الموقع أو رقم الشقة."); return; }
+      const taskType = document.getElementById("sdmQuickType").value;
+      const notes = document.getElementById("sdmQuickNote").value.trim();
+      const newTask = {
+        id: Date.now() + Math.floor(Math.random() * 1000), date: new Date().toLocaleDateString("ar-IQ"),
+        location, taskType, notes, assignees: [selectedModalStaffName], status: "pending",
+        createdAt: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),
+        startedAt: null, startedTimestamp: null, completedAt: null, durationText: null, durationSeconds: 0,
+        completedBy: null, supervisorAttachment: null, staffAttachment: null, staffNote: "", totalPausedMs: 0
+      };
+      tasks.unshift(newTask);
+      syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      pushNotification([selectedModalStaffName], `📋 مهمة جديدة: ${location} (${taskType})`, "task", newTask.id);
+      closeStaffDetailModal(); renderDashboard(); renderStaffView();
+      showToast(`تم توجيه المهمة مباشرة إلى ${selectedModalStaffName} ✓`);
+    }
+
+    function renderDashboard() {
+      document.getElementById("kpi-pending").textContent = tasks.filter(t => t.status === "pending").length;
+      document.getElementById("kpi-active").textContent = tasks.filter(t => t.status === "in_progress" || t.status === "paused").length;
+      document.getElementById("kpi-done").textContent = tasks.filter(t => t.status === "completed").length;
+
+      document.getElementById("liveStaffGrid").innerHTML = STAFF_LIST.map(name => {
+        const active = tasks.find(t => (t.status === "in_progress" || t.status === "paused") && (t.activeStaff === name || t.assignees.includes(name)));
+        const pending = tasks.filter(t => t.status === "pending" && t.assignees.includes(name)).length;
+        const sticker = getStaffSticker(name);
+        if (!active) {
+          return `<div onclick="openStaffDetailModal('${name}')" class="cursor-pointer border border-gray-200 hover:border-blue-400 bg-gray-50 hover:bg-blue-50/40 rounded-2xl p-3.5 transition shadow-sm">
+            <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="staff-avatar-badge">${sticker}</span><span class="font-extrabold text-sm text-gray-900">${name}</span></div><span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">متاح</span></div>
+            <p class="text-xs text-amber-700 font-bold mt-2">انتظار: ${pending} • اضغط للتوجيه</p>
+          </div>`;
+        }
+        const isPaused = active.status === "paused";
+        return `<div onclick="openStaffDetailModal('${name}')" class="cursor-pointer border-2 ${isPaused ? 'border-amber-400 bg-amber-50/70' : 'border-blue-500 bg-blue-50/60'} rounded-2xl p-3.5 transition shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="staff-avatar-badge">${sticker}</span><span class="font-extrabold text-sm text-gray-900">${name}</span></div><div class="flex items-center gap-1">${getWorkAnimationHTML(active.taskType, active.status)}<span class="text-[10px] ${isPaused ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'} px-2 py-0.5 rounded-full font-bold">${isPaused ? 'استراحة' : 'يعمل'}</span></div></div>
+          <p class="text-xs font-bold text-gray-900 mt-2">📍 ${active.location}</p>
+          ${isPaused && active.breakReason ? `<p class="text-[11px] text-amber-800 font-bold mt-0.5">☕ ${active.breakReason}</p>` : `<p class="text-[11px] text-gray-600 truncate">${active.taskType}</p>`}
+          <p class="text-xs font-mono font-bold ${isPaused ? 'text-amber-700' : 'text-blue-700'} mt-1" data-task-timer="${active.id}">${isPaused ? '⏸ استراحة' : formatDurationMMSS(getActiveWorkSeconds(active))}</p>
+        </div>`;
+      }).join("");
+
+      const filtered = tasks.filter(t => (currentTaskFilter === "all" && t.status !== "completed") || (currentTaskFilter === "in_progress" ? (t.status === "in_progress" || t.status === "paused") : t.status === currentTaskFilter));
+      document.getElementById("tasksTableBody").innerHTML = filtered.map(t => {
+        const mediaBtns = [];
+        if (t.supervisorAttachment) mediaBtns.push(`<button onclick='openMediaModal("مرفق المشرف", ${JSON.stringify(t.supervisorAttachment)})' class="text-[11px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">مرفق أمر</button>`);
+        if (t.staffAttachment) mediaBtns.push(`<button onclick='openMediaModal("إثبات الموظف", ${JSON.stringify(t.staffAttachment)})' class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">إثبات إنجاز</button>`);
+        const statusLabel = t.status === "completed" ? "منجز ✓" : t.status === "paused" ? "استراحة ⏸" : t.status === "in_progress" ? "جاري" : "انتظار";
+        const statusColor = t.status === "completed" ? "text-emerald-700" : t.status === "paused" ? "text-amber-700" : t.status === "in_progress" ? "text-blue-700" : "text-amber-600";
+        return `<tr id="task-row-${t.id}" class="hover:bg-gray-50 text-xs transition">
+          <td class="py-3 px-2 font-extrabold">${t.location}</td><td class="py-3 px-2">${t.taskType}</td>
+          <td class="py-3 px-2 font-bold text-indigo-900">${t.assignees.map(n => `${getStaffSticker(n)} ${n}`).join("، ")}</td>
+          <td class="py-3 px-2 font-bold ${statusColor}">${statusLabel}</td>
+          <td class="py-3 px-2 flex flex-wrap justify-center gap-1">${mediaBtns.join("") || "-"}</td>
+          <td class="py-3 px-2">${t.durationText || ((t.status === "in_progress" || t.status === "paused") ? `<span data-task-timer="${t.id}" class="font-mono font-bold text-blue-700"></span>` : "-")}</td>
+          <td class="py-3 px-2"><button onclick="deleteTask(${t.id})" class="text-red-500 font-bold">حذف</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" class="py-6 text-gray-400">—</td></tr>`;
+    }
+
+    function renderStaffView() {
+      if (!currentUser || currentUser.role !== "staff") return;
+      renderDailyInstructions();
+      const myTasks = tasks.filter(t => t.assignees.includes(currentUser.name));
+      document.getElementById("staffTasksList").innerHTML = myTasks.filter(t => t.status !== "completed").map(t => `
+        <div id="staff-task-card-${t.id}" class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex justify-between text-xs text-gray-400"><span>${t.createdAt}</span><span class="font-bold text-indigo-800">${t.assignees.join("، ")}</span></div>
+            <h3 class="text-lg font-extrabold mt-2">📍 ${t.location}</h3>
+            <p class="text-sm text-gray-700 mt-1">${t.taskType}</p>
+            ${t.notes ? `<p class="text-xs bg-amber-50 text-amber-900 p-2 rounded-lg mt-2">📝 ${t.notes}</p>` : ""}
+            ${t.supervisorAttachment ? `<button onclick='openMediaModal("مرفق المشرف", ${JSON.stringify(t.supervisorAttachment)})' class="mt-2 text-xs bg-blue-100 text-blue-900 font-bold px-3 py-1 rounded-lg">📎 عرض مرفق المشرف</button>` : ""}
+          </div>
+          ${t.status === "pending"
+            ? `<button type="button" onclick="startTask(${t.id})" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold py-3 rounded-xl text-sm shadow transition">▶️ بدء المهمة وحساب الوقت</button>`
+            : t.status === "in_progress"
+            ? `<div class="space-y-2"><div class="text-center font-mono text-lg font-extrabold text-blue-800 bg-blue-50 border border-blue-200 py-2 rounded-xl" data-task-timer="${t.id}">${formatDurationMMSS(getActiveWorkSeconds(t))}</div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="pauseTaskForBreak(${t.id})" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏸ استراحة</button><button type="button" onclick="quickFinishTask(${t.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏹ إنهاء المهمة ✓</button></div><button type="button" onclick="openCompleteModal(${t.id})" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2 rounded-xl text-xs">📎 إنهاء مع إرفاق صورة / ملاحظة</button></div>`
+            : t.status === "paused"
+            ? `<div class="space-y-2"><div class="text-center text-xs font-extrabold text-amber-900 bg-amber-50 border border-amber-300 py-2 rounded-xl" data-task-timer="${t.id}">⏸ في استراحة${t.breakReason ? " — " + t.breakReason : ""}</div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="resumeTaskFromBreak(${t.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">▶️ استئناف العمل</button><button type="button" onclick="quickFinishTask(${t.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">⏹ إنهاء المهمة ✓</button></div></div>`
+            : `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-center py-2.5 rounded-xl text-xs font-extrabold">✅ تم الإنجاز (${t.durationText})</div>`
+          }
+        </div>
+      `).join("") || `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-gray-400 font-bold">لا توجد مهام مسندة إليك حالياً</div>`;
+    }
+
+    // ================= UNITS, PLANS & REPORTS =================
+    function renderApartments() {
+      const fVal = document.getElementById("aptFloorFilter").value;
+      const sVal = document.getElementById("aptSearch").value.trim();
+      const filtered = ALL_UNITS.filter(u => u.type === "apartment" && (fVal === "all" || u.floor === Number(fVal)) && (!sVal || String(u.number).includes(sVal)));
+      document.getElementById("apartmentsGrid").innerHTML = filtered.slice(0, 80).map(u => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between">
+          <div><div class="flex items-center justify-between mb-1"><span class="text-base font-extrabold">شقة ${u.number}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.floor === 42 ? 'bg-purple-100 text-purple-800' : u.isModel ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-800'}">${u.tag}</span></div><p class="text-xs text-gray-500 mb-3">${u.spec}</p></div>
+          <button onclick="openTaskModal('شقة ${u.number} (${u.tag})', '${u.isModel ? 'model' : 'apt'}')" class="w-full bg-blue-50 hover:bg-blue-900 hover:text-white text-blue-900 font-bold text-xs py-2 rounded-xl transition">+ إسناد</button>
+        </div>
+      `).join("");
+    }
+    function renderModels() {
+      document.getElementById("modelsGrid").innerHTML = ALL_UNITS.filter(u => u.isModel).map(u => `
+        <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm flex flex-col justify-between">
+          <div><span class="text-lg font-extrabold">نموذجية ${u.number}</span><p class="text-xs text-gray-500 mt-1 mb-3">${u.spec}</p></div>
+          <button onclick="openTaskModal('شقة نموذجية ${u.number}', 'model')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 rounded-xl">+ إرسال مهمة</button>
+        </div>
+      `).join("");
+    }
+    function renderOffices() {
+      const fVal = document.getElementById("officeFloorFilter").value;
+      document.getElementById("officesGrid").innerHTML = ALL_UNITS.filter(u => u.type === "office" && (fVal === "all" || u.floor === Number(fVal))).map(u => `
+        <div class="bg-white rounded-xl p-3 border shadow-sm flex flex-col justify-between">
+          <span class="font-extrabold text-sm">مكتب ${u.number}</span>
+          <button onclick="openTaskModal('مكتب ${u.number}', 'office')" class="mt-2 w-full bg-indigo-50 hover:bg-indigo-900 hover:text-white text-indigo-900 font-bold text-xs py-1.5 rounded-lg">إسناد</button>
+        </div>
+      `).join("");
+    }
+    function renderFacilities() {
+      document.getElementById("facilitiesGrid").innerHTML = ROUTINE_FACILITIES.map(f => `
+        <div class="bg-white rounded-2xl p-4 border shadow-sm flex flex-col justify-between">
+          <div><span class="text-[10px] font-bold bg-gray-100 px-2 py-0.5 rounded-full">${f.category}</span><h3 class="font-extrabold text-sm mt-2">${f.title}</h3><p class="text-xs text-gray-500 mt-1 mb-3">${f.desc}</p></div>
+          <button onclick="openTaskModal('${f.title}', 'facility')" class="w-full bg-blue-900 text-white font-bold text-xs py-2 rounded-xl">توجيه موظف</button>
+        </div>
+      `).join("");
+    }
+    function renderPlans() {
+      document.getElementById("plansTableBody").innerHTML = plans.map(p => `
+        <tr><td class="py-2 px-3 font-bold">${p.day}</td><td class="py-2 px-3 text-xs">${p.type}</td><td class="py-2 px-3 text-xs">${p.scope}</td><td class="py-2 px-3 text-xs">${p.task}</td><td class="py-2 px-3 text-xs font-bold">${p.staff}</td>
+        <td class="py-2 px-3 no-print"><button onclick="openTaskModal('${p.task} - ${p.scope}', 'facility')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">إرسال</button></td></tr>
+      `).join("");
+    }
+    function addPlanRow() {
+      const day = prompt("اليوم:"); if (!day) return;
+      plans.push({ day, type: "يومية", scope: prompt("النطاق:") || "-", task: prompt("المهمة:") || "-", staff: prompt("الموظف:") || "-" });
+      localStorage.setItem("shahan_plans_v3", JSON.stringify(plans)); renderPlans();
+    }
+    function renderReports() {
+      document.getElementById("staffReportBody").innerHTML = STAFF_LIST.map(name => {
+        const done = tasks.filter(t => t.status === "completed" && (t.completedBy === name || t.assignees.includes(name)));
+        const active = tasks.filter(t => (t.status === "in_progress" || t.status === "paused") && t.assignees.includes(name)).length;
+        const mins = Math.floor(done.reduce((a, b) => a + (b.durationSeconds || 0), 0) / 60);
+        return `<tr><td class="py-2 px-3 font-bold">${getStaffSticker(name)} ${name}</td><td class="py-2 px-3 text-emerald-700 font-bold">${done.length}</td><td class="py-2 px-3 text-blue-700 font-bold">${active}</td><td class="py-2 px-3">${mins} د</td></tr>`;
+      }).join("");
+    }
+    function exportCSV() {
+      let csv = "\uFEFFالتاريخ,الموقع,نوع المهمة,الموظفون,الحالة,المدة\n";
+      tasks.forEach(t => { csv += `"${t.date}","${t.location}","${t.taskType}","${t.assignees.join(' - ')}","${t.status}","${t.durationText || '-'}"\n`; });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
+      link.download = `shahan_report_${new Date().toISOString().slice(0,10)}.csv`; link.click();
+    }
+
+    // ================= TEAM MANAGEMENT =================
+    function addEmployeeAccount() {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      const name = (document.getElementById("newEmpName")?.value || "").trim();
+      const username = (document.getElementById("newEmpUsername")?.value || "").trim().toLowerCase();
+      const password = (document.getElementById("newEmpPassword")?.value || "").trim();
+      const gender = document.getElementById("newEmpGender")?.value || "male";
+      if (!name || !username || !password) { alert("يرجى إدخال الاسم واسم المستخدم والرقم السري."); return; }
+      if (managedAccounts.some(a => a.username.toLowerCase() === username)) { alert("اسم المستخدم موجود مسبقاً."); return; }
+      managedAccounts.push({ username, password, name, role: "staff", gender });
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts();
+      document.getElementById("newEmpName").value = ""; document.getElementById("newEmpUsername").value = ""; document.getElementById("newEmpPassword").value = "";
+      renderTeamManagement(); renderDashboard(); showToast(`تمت إضافة الموظف ${name} بنجاح ✓`);
+    }
+    function openChangePassModal(username) {
+      const acc = managedAccounts.find(a => a.username === username); if (!acc) return;
+      document.getElementById("cpmUsername").value = acc.username;
+      document.getElementById("cpmTitle").textContent = acc.role === "supervisor" ? "تعديل حساب المشرف والرقم السري" : `تعديل بيانات (${acc.name})`;
+      document.getElementById("cpmDisplayName").value = acc.name; document.getElementById("cpmNewPassword").value = acc.password;
+      document.getElementById("cpmGender").value = acc.gender || "male";
+      document.getElementById("changePassModal").classList.remove("hidden"); document.getElementById("changePassModal").classList.add("flex");
+    }
+    function closeChangePassModal() { document.getElementById("changePassModal").classList.add("hidden"); document.getElementById("changePassModal").classList.remove("flex"); }
+    function saveAccountEdit() {
+      const username = document.getElementById("cpmUsername").value;
+      const newName = document.getElementById("cpmDisplayName").value.trim();
+      const newPass = document.getElementById("cpmNewPassword").value.trim();
+      const newGender = document.getElementById("cpmGender").value;
+      const acc = managedAccounts.find(a => a.username === username);
+      if (!acc || !newName || !newPass) { alert("يرجى تعبئة الاسم والرقم السري."); return; }
+      const oldName = acc.name; acc.name = newName; acc.password = newPass; acc.gender = newGender;
+      if (currentUser.username === acc.username) { currentUser = { ...acc }; localStorage.setItem("shahan_user", JSON.stringify(currentUser)); document.getElementById("currentUserBadge").textContent = currentUser.name; }
+      if (oldName !== newName && acc.role === "staff") {
+        tasks.forEach(t => { if (Array.isArray(t.assignees)) t.assignees = t.assignees.map(n => n === oldName ? newName : n); if (t.activeStaff === oldName) t.activeStaff = newName; if (t.completedBy === oldName) t.completedBy = newName; });
+        syncSave("shahan_tasks_v3", "shahan/tasks", tasks);
+      }
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts(); closeChangePassModal(); renderTeamManagement(); renderDashboard(); showToast("تم حفظ التعديلات بنجاح ✓");
+    }
+    function removeEmployeeAccount(username) {
+      const acc = managedAccounts.find(a => a.username === username);
+      if (!acc || acc.role === "supervisor" || !confirm(`حذف الموظف (${acc.name})؟`)) return;
+      managedAccounts = managedAccounts.filter(a => a.username !== username);
+      syncSave("shahan_accounts_v1", "shahan/accounts", managedAccounts);
+      syncStaffListFromAccounts(); renderTeamManagement(); renderDashboard(); showToast(`تم حذف الموظف (${acc.name})`);
+    }
+    function renderTeamManagement() {
+      const box = document.getElementById("teamAccountsList"); if (!box) return;
+      box.innerHTML = managedAccounts.map(acc => `
+        <div class="border ${acc.role === 'supervisor' ? 'border-amber-300 bg-amber-50/40' : 'border-gray-200 bg-white'} rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3"><span class="staff-avatar-badge text-xl">${acc.gender === 'female' ? '👩🏻‍💼' : '👨🏻‍💼'}</span><div><p class="text-sm font-extrabold text-gray-900">${acc.name} ${acc.role === 'supervisor' ? '<span class="text-[10px] bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">مشرف</span>' : ''}</p><p class="text-[11px] text-gray-500">المستخدم: <b class="font-mono">${acc.username}</b> • السري: <b class="font-mono">${acc.password}</b></p></div></div>
+          <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="openChangePassModal('${acc.username}')" class="bg-blue-50 hover:bg-blue-100 text-blue-900 px-3 py-1.5 rounded-xl text-[11px] font-extrabold">تعديل / رقم سري</button>${acc.role !== 'supervisor' ? `<button type="button" onclick="removeEmployeeAccount('${acc.username}')" class="bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">حذف</button>` : ''}</div>
+        </div>
+      `).join("");
+    }
+
+    // ================= SCHEDULE =================
+    function getWeekDates() {
+      const start = new Date(scheduleData.weekKey), dates = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + i);
+        dates.push({ dayIdx: d.getDay(), name: DAY_NAMES_AR[d.getDay()], dateLabel: d.toLocaleDateString("ar-IQ", { month: "numeric", day: "numeric" }) });
+      }
+      return dates;
+    }
+    function toggleDayOff(member, dayIdx) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      scheduleData.offDays[member] = dayIdx;
+      syncSave("shahan_schedule_v1", "shahan/schedule", scheduleData);
+      pushNotification(STAFF_LIST, `📅 تم تحديث جدول الإجازات الأسبوعية من قبل المشرف`, "schedule");
+      renderSchedule();
+    }
+    function resetScheduleToDefault() {
+      scheduleData = { weekKey: getCurrentWeekKey(), offDays: { ...DEFAULT_OFF_DAYS } };
+      syncSave("shahan_schedule_v1", "shahan/schedule", scheduleData); renderSchedule(); showToast("تمت إعادة جدول الإجازات الافتراضي");
+    }
+    function renderSchedule() {
+      const days = getWeekDates();
+      const team = managedAccounts.map(a => a.name);
+      const rangeEl = document.getElementById("scheduleWeekRange");
+      if (rangeEl) rangeEl.textContent = `أسبوع العمل: من ${days[0].name} (${days[0].dateLabel}) إلى ${days[6].name} (${days[6].dateLabel})`;
+      const build = (isSup) => `<table class="w-full text-xs border border-gray-200 text-center"><thead class="bg-blue-950 text-white"><tr><th class="py-2.5 px-3">الاسم</th>${days.map(d => `<th class="py-2.5 px-2"><span>${d.name}</span><div class="text-[10px] text-blue-200">${d.dateLabel}</div></th>`).join("")}</tr></thead><tbody class="divide-y">${team.map(m => `<tr><td class="py-3 px-3 font-extrabold whitespace-nowrap notr">${esc(m)}</td>${days.map(d => { const v = scheduleData.offDays[m] === d.dayIdx ? "OFF" : (scheduleData.shifts?.[m]?.["d" + d.dayIdx] || "AM"); return `<td class="py-2 px-1"><button type="button" class="shift ${v}" ${isSup ? `onclick="cycleShift('${m}',${d.dayIdx})"` : "disabled"}>${v === "OFF" ? "إجازة" : v === "AM" ? "☀️ AM" : "🌙 PM"}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table>${isSup ? `<p class="text-[11px] text-gray-500 mt-2">اضغط على الخانة للتبديل: AM ثم PM ثم إجازة</p>` : ""}`;
+      const supEl = document.getElementById("supScheduleTable"); if (supEl) supEl.innerHTML = build(true);
+      const staffEl = document.getElementById("staffScheduleContainer"); if (staffEl) staffEl.innerHTML = `<h3 class="text-sm font-extrabold text-gray-900 mb-3">جدول العمل والإجازات الأسبوعية</h3><div class="overflow-x-auto">${build(false)}</div>`;
+    }
+
+    // ================= CHAT & WHATSAPP VOICE RECORDER =================
+    function closeChatWindow() { if (!currentUser) return; currentUser.role === "supervisor" ? switchTab("dashboard") : switchStaffTab("tasks"); }
+    function buildChatBoxHTML() {
+      const msgs = chatMessages.map(m => {
+        const isMe = currentUser && m.sender === currentUser.name;
+        let mediaHTML = "";
+        if (m.media) {
+          if (m.media.type.startsWith("image/")) mediaHTML = `<img src="${m.media.dataUrl}" class="max-w-[240px] rounded-xl mt-1.5 shadow cursor-pointer" onclick="openChatMedia(${m.id})" />`;
+          else if (m.media.type.startsWith("video/")) mediaHTML = `<video src="${m.media.dataUrl}" controls class="max-w-[260px] rounded-xl mt-1.5 shadow"></video>`;
+          else if (m.media.type.startsWith("audio/")) mediaHTML = `<div class="mt-1.5 bg-black/10 rounded-xl p-2"><audio src="${m.media.dataUrl}" controls class="max-w-[240px] h-9"></audio>${m.media.duration ? `<div class="text-[10px] opacity-80 mt-0.5">⏱ المدة: ${m.media.duration}</div>` : ""}</div>`;
+          else mediaHTML = `<a href="${m.media.dataUrl}" download="${esc(m.media.name)}" class="inline-block mt-1.5 bg-white/20 underline px-2 py-1 rounded text-[11px]">📎 ${esc(m.media.name)}</a>`;
+        }
+        return `<div data-mid="${m.id}" class="msg flex flex-col ${isMe ? 'items-start' : 'items-end'}"><div class="max-w-[85%] md:max-w-[65%] rounded-2xl px-3.5 py-2.5 shadow-sm ${isMe ? 'bg-blue-900 text-white' : 'bg-gray-100 text-gray-900'}"><div class="flex items-center justify-between gap-3 text-[10px] ${isMe ? 'text-blue-200' : 'text-gray-500'} font-bold mb-0.5"><span class="notr">${esc(m.sender)}</span><span>${m.time} ${canDel(m) ? `<button type="button" class="del" onclick="deleteChatMsg(this,${m.id})" aria-label="حذف">🗑</button>` : ""}</span></div>${m.text ? `<p class="text-xs leading-relaxed">${esc(m.text)}</p>` : ""}${mediaHTML}</div></div>`;
+      }).join("") || `<p class="text-center text-gray-400 text-xs py-10">لا توجد رسائل بعد. ابدأ المحادثة مع الفريق الآن!</p>`;
+
+      const voicePanelHTML = voiceState !== "idle" ? `
+        <div class="px-3 py-2.5 bg-emerald-50 border-t border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${voiceState === 'recording' ? 'bg-red-600 animate-ping' : 'bg-amber-500'}"></span><span class="text-xs font-extrabold text-gray-900">تسجيل صوتي</span><span id="voiceRecTimer" class="font-mono text-xs font-extrabold text-emerald-800 bg-white px-2 py-0.5 rounded-lg border">${formatDurationMMSS(voiceSeconds)}</span></div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="discardVoiceNote()" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-extrabold">🗑 مسح</button>
+            ${voiceState === "recording" ? `<button type="button" onclick="pauseVoiceNote()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">⏸ إيقاف مؤقت</button>` : `<button type="button" onclick="resumeVoiceNote()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">▶ متابعة</button>`}
+            <button type="button" onclick="sendVoiceNote()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow">➤ إرسال</button>
+          </div>
+        </div>` : "";
+
+      return `
+        <div class="bg-blue-950 text-white px-4 py-3 flex items-center justify-between">
+          <div><h3 class="text-sm font-extrabold">دردشة فريق برج شاهان (Group Chat)</h3><p class="text-[10px] text-blue-200">رسائل نصية، تسجيلات صوتية، صور، فيديو، وملفات</p></div>
+          <div class="flex items-center gap-2"><span class="text-[10px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full font-bold">مجموعة العمل</span><button type="button" onclick="closeChatWindow()" class="w-7 h-7 flex items-center justify-center rounded-full bg-white/15 hover:bg-red-500 text-white font-extrabold text-sm">✕</button></div>
+        </div>
+        <div id="chatMessagesBox" class="p-4 space-y-3 h-80 overflow-y-auto bg-slate-50">${msgs}</div>
+        ${voicePanelHTML}
+        <div class="p-3 bg-white border-t flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-xl text-xs font-bold">📎<input type="file" id="chatFileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" class="hidden" onchange="sendChatFile(event)" /></label>
+          <button type="button" onclick="startVoiceNote()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-2 rounded-xl text-xs font-extrabold">🎤 تسجيل</button>
+          <input type="text" id="chatTextInput" onkeypress="if(event.key==='Enter') sendChatMessage()" placeholder="اكتب رسالتك للفريق..." class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-900 min-w-[140px]" />
+          <button type="button" onclick="sendChatMessage()" class="bg-blue-900 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-xs font-bold">إرسال</button>
+        </div>`;
+    }
+    function renderChatUI() {
+      if (!currentUser) return;
+      const old = document.getElementById("chatTextInput"), draft = old ? old.value : "", had = old && document.activeElement === old;
+      const html = buildChatBoxHTML();
+      const s = document.getElementById("supChatContainer"), st = document.getElementById("staffChatContainer");
+      if (currentUser.role === "supervisor") { if (st) st.innerHTML = ""; if (s) s.innerHTML = html; }
+      else { if (s) s.innerHTML = ""; if (st) st.innerHTML = html; }
+      const inp = document.getElementById("chatTextInput"); if (inp) { inp.value = draft; if (had) inp.focus(); }
+      const box = document.getElementById("chatMessagesBox"); if (box) box.scrollTop = box.scrollHeight;
+    }
+    function pushChatMsg(text, media = null) {
+      if (!currentUser) return;
+      chatMessages.push({ id: Date.now() + Math.floor(Math.random() * 1000), sender: currentUser.name, text, media, time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }) });
+      if (chatMessages.length > 100) chatMessages.shift();
+      syncSave("shahan_chat_v1", "shahan/chat", chatMessages);
+      const myTarget = currentUser.role === "supervisor" ? "supervisor" : currentUser.name;
+      pushNotification(["supervisor", ...STAFF_LIST].filter(t => t !== myTarget), `💬 رسالة جديدة في الدردشة من ${currentUser.name}`, "chat");
+      renderChatUI();
+    }
+    function sendChatMessage() {
+      const inp = document.getElementById("chatTextInput"); if (!inp) return;
+      const txt = inp.value.trim(); if (!txt) return;
+      inp.value = ""; pushChatMsg(txt, null);
+    }
+    function sendChatFile(e) {
+      const file = e.target.files[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { alert("حجم الملف أكبر من 10MB."); return; }
+      const reader = new FileReader();
+      reader.onload = ev => pushChatMsg("", { name: file.name, type: file.type, dataUrl: ev.target.result });
+      reader.readAsDataURL(file); e.target.value = "";
+    }
+    async function startVoiceNote() {
+      if (voiceState !== "idle") return;
+      try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(voiceStream); voiceChunks = []; voiceSeconds = 0;
+        mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) voiceChunks.push(e.data); };
+        mediaRecorder.start(250); voiceState = "recording";
+        voiceTimerInterval = setInterval(() => { voiceSeconds += 1; updateHeaderClockAndTimers(); }, 1000);
+        renderChatUI();
+      } catch { alert("تعذر الوصول للميكروفون."); }
+    }
+    function pauseVoiceNote() { if (mediaRecorder?.state === "recording") { mediaRecorder.requestData(); mediaRecorder.pause(); } clearInterval(voiceTimerInterval); voiceState = "paused"; renderChatUI(); }
+    function resumeVoiceNote() { if (mediaRecorder?.state === "paused") mediaRecorder.resume(); clearInterval(voiceTimerInterval); voiceTimerInterval = setInterval(() => { voiceSeconds += 1; updateHeaderClockAndTimers(); }, 1000); voiceState = "recording"; renderChatUI(); }
+    function discardVoiceNote() {
+      clearInterval(voiceTimerInterval);
+      try { if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop(); } catch {}
+      try { if (voiceStream) voiceStream.getTracks().forEach(t => t.stop()); } catch {}
+      voiceStream = null; voiceChunks = []; voiceSeconds = 0; voiceState = "idle"; renderChatUI();
+    }
+    function sendVoiceNote() {
+      const durationStr = formatDurationMMSS(voiceSeconds);
+      clearInterval(voiceTimerInterval);
+      const mime = mediaRecorder?.mimeType || "audio/webm";
+      const done = () => {
+        const reader = new FileReader();
+        reader.onload = ev => pushChatMsg(`🎤 تسجيل صوتي (${durationStr})`, { name: mime.includes("mp4") ? "voice.m4a" : "voice.webm", type: mime, duration: durationStr, dataUrl: ev.target.result });
+        reader.readAsDataURL(new Blob(voiceChunks, { type: mime }));
+        try { if (voiceStream) voiceStream.getTracks().forEach(t => t.stop()); } catch {}
+        voiceStream = null; voiceChunks = []; voiceSeconds = 0; voiceState = "idle";
+      };
+      if (mediaRecorder && mediaRecorder.state !== "inactive") { mediaRecorder.onstop = done; mediaRecorder.stop(); } else done();
+    }
+
+    // ================= EVALUATIONS =================
+    function getAutoScore(name) {
+      const completed = tasks.filter(t => t.status === "completed" && (t.completedBy === name || t.assignees.includes(name))).length;
+      return Math.min(5, Math.round((completed / 5) * 5 * 10) / 10);
+    }
+    function setManualScore(name, score) {
+      if (!currentUser || currentUser.role !== "supervisor") return;
+      evalScores[name] = Number(score);
+      syncSave("shahan_eval_v1", "shahan/eval", evalScores);
+      pushNotification([name], `⭐ قام المشرف بتحديث تقييمك الأسبوعي إلى ${score}/5`, "eval");
+      renderEvaluations();
+    }
+    function renderStarsHTML(total) {
+      const stars5 = total / 2;
+      return [1,2,3,4,5].map(i => `<span class="${i <= Math.round(stars5) ? 'text-amber-400' : 'text-gray-300'} text-lg">★</span>`).join("");
+    }
+    function renderEvaluations() {
+      const rows = STAFF_LIST.map(name => {
+        const auto = getAutoScore(name), manual = Number(evalScores[name] ?? 0);
+        return { name, auto, manual, total: Math.round((auto + manual) * 10) / 10 };
+      });
+      const top = [...rows].sort((a, b) => b.total - a.total)[0];
+      const hEl = document.getElementById("evalHighlights");
+      if (hEl && top) {
+        hEl.innerHTML = `
+          <div class="bg-gradient-to-l from-amber-500 to-yellow-400 text-amber-950 rounded-2xl p-4 shadow flex items-center justify-between"><div><p class="text-xs font-bold opacity-80">🏆 الأفضل أداءً هذا الأسبوع</p><h3 class="text-xl font-extrabold mt-0.5">${top.name}</h3><div class="mt-1">${renderStarsHTML(top.total)}</div></div><div class="text-3xl font-extrabold bg-white/40 px-4 py-2 rounded-2xl">${top.total}/10</div></div>
+          <div class="bg-gradient-to-l from-indigo-900 to-blue-800 text-white rounded-2xl p-4 shadow flex items-center justify-between"><div><p class="text-xs text-blue-200 font-bold">👑 الموظف النموذجي للشهر</p><h3 class="text-xl font-extrabold mt-0.5">${top.name}</h3><p class="text-[11px] text-amber-300 font-bold mt-1">أعلى مجموع نقاط تراكمي</p></div><span class="text-4xl">🥇</span></div>`;
+      }
+      const grid = document.getElementById("evalGrid");
+      if (grid) {
+        grid.innerHTML = rows.map(r => `
+          <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/50 space-y-2">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-base text-gray-900">${getStaffSticker(r.name)} ${r.name}</span><span class="font-extrabold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full text-xs">${r.total} / 10</span></div>
+            <div>${renderStarsHTML(r.total)}</div>
+            <div class="text-xs text-gray-600 flex justify-between pt-1"><span>النظام التلقائي: <b class="text-emerald-700">${r.auto} / 5</b></span><span>المشرف: <b class="text-amber-700">${r.manual} / 5</b></span></div>
+            <div class="pt-2 border-t flex items-center justify-between gap-2"><span class="text-[11px] font-bold text-gray-600">تعديل تقييم المشرف:</span><div class="flex gap-1">${[1,2,3,4,5].map(v => `<button onclick="setManualScore('${r.name}', ${v})" class="w-7 h-7 rounded-lg text-xs font-extrabold ${r.manual === v ? 'bg-amber-400 text-amber-950' : 'bg-white border hover:bg-amber-100'}">${v}</button>`).join("")}</div></div>
+          </div>`).join("");
+      }
+      const sEl = document.getElementById("staffEvalContainer");
+      if (sEl && currentUser?.role === "staff") {
+        const me = rows.find(r => r.name === currentUser.name);
+        if (me) sEl.innerHTML = `<h3 class="text-base font-extrabold text-gray-900 mb-3">تقييمي الأسبوعي والشهري</h3><div class="bg-blue-50 border border-blue-200 rounded-2xl p-5 text-center space-y-2"><p class="text-sm font-bold text-gray-700">مجموع نقاطي الحالي</p><p class="text-4xl font-extrabold text-blue-900">${me.total} / 10</p><div>${renderStarsHTML(me.total)}</div><div class="flex justify-center gap-6 text-xs pt-2"><span>النظام (تلقائي): <b>${me.auto}/5</b></span><span>المشرف (هود): <b>${me.manual}/5</b></span></div></div>${top ? `<p class="text-xs text-center text-amber-700 font-bold mt-3">🏆 أفضل موظف حالياً: ${top.name} (${top.total}/10)</p>` : ''}`;
+      }
+    }
+
+    // ================= INIT =================
+    function renderAll() {
+      syncStaffListFromAccounts();
+      renderNotifications();
+      renderDashboard();
+      renderDailyInstructions();
+      renderApartments();
+      renderModels();
+      renderOffices();
+      renderFacilities();
+      renderPlans();
+      renderSchedule();
+      renderEvaluations();
+      renderTeamManagement();
+      renderReports();
+      renderStaffView();
+      renderChatUI();
+    }
+
+    function init() {
+      const floorSelect = document.getElementById("aptFloorFilter");
+      [...new Set(ALL_UNITS.filter(u => u.type === "apartment").map(u => u.floor))].forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f; opt.textContent = f === 42 ? "42 (بنتهاوس)" : f;
+        floorSelect.appendChild(opt);
+      });
+      syncStaffListFromAccounts();
+      setLanguage(currentLang);
+      initFirebaseSync();
+      applyUserView();
+      updateHeaderClockAndTimers();
+      setInterval(updateHeaderClockAndTimers, 1000);
+    }
+
+    init();
+  </script>
+
+  <script>
+    async function requestPushPermission() {
+      if (!("Notification" in window)) {
+        if (typeof showToast === "function") showToast("المتصفح لا يدعم التنبيهات الخارجية");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        if (typeof showToast === "function") showToast("تم تفعيل تنبيهات المتصفح بنجاح ✓");
+        try {
+          new Notification("برج شاهان", { body: "تم تفعيل التنبيهات الخارجية للنظام." });
+        } catch (e) {}
+      } else {
+        if (typeof showToast === "function") showToast("لم يتم منح إذن التنبيهات");
+      }
+    }
+
+    (function initStandalonePWA() {
+      try {
+        document.getElementById("dynamicManifest")?.setAttribute("href","manifest.json");
+      } catch (e) { console.warn("Manifest blob failed:", e); }
+
+    })();
+  </script>
+
+  <style>
+    #profileModal,#unitHistoryModal { z-index:100; }
+    .extra-panel { background:white;border:1px solid #e5e7eb;border-radius:16px;padding:14px; }
+  </style>
+  <script>
+  /* SHAHAN V10 additions: staff records, unit history, flexible floor tasks and weekly recurring duties. */
+  (function(){
+    const PROFILE_KEY='shahan_staff_profiles_v1', UNIT_KEY='shahan_unit_history_v1', EXTRA_PLAN_KEY='shahan_recurring_duties_v1';
+    let staffProfiles=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');
+    let unitHistory=JSON.parse(localStorage.getItem(UNIT_KEY)||'{}');
+    let recurringDuties=JSON.parse(localStorage.getItem(EXTRA_PLAN_KEY)||'null');
+    if(!Array.isArray(recurringDuties)) recurringDuties=[
+      {id:'penthouse4201',title:'تنظيف بينتهاوس ٤٢٠١',days:[10,20,30],frequency:'شهري',active:true},
+      {id:'engineers',title:'تنظيف مكتب ومطبخ المهندسين وغرفة CCTV',days:[5,15,25],frequency:'شهري',active:true}
+    ];
+    const persist=(key,path,value)=>{localStorage.setItem(key,JSON.stringify(value));if(typeof cloudDb!=='undefined'&&cloudDb&&isCloudConnected) cloudDb.ref(path).set(value).catch(e=>console.warn(e));};
+    function ensureModal(id,html){let el=document.getElementById(id);if(!el){el=document.createElement('div');el.id=id;el.className='fixed inset-0 bg-slate-950/70 hidden items-center justify-center p-3';el.innerHTML=html;document.body.appendChild(el);}return el;}
+    const profile=ensureModal('profileModal',`<div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5">
+      <div class="flex justify-between items-center gap-3"><h2 class="text-xl font-extrabold">الملف الشخصي للموظف</h2><button onclick="closeExtraModal('profileModal')" class="text-2xl">×</button></div>
+      <div id="profileMascot" class="profile-mascot"><span>👨🏻‍💼</span></div><h3 id="profileName" class="text-center text-xl font-extrabold"></h3>
+      <div id="profileInfo" class="grid sm:grid-cols-2 gap-3 my-4"></div>
+      <div id="profileHistory" class="extra-panel"><h4 class="font-extrabold mb-2">سجل الأعمال الكامل</h4></div>
+      <div id="profileEditArea" class="hidden extra-panel mt-3"><h4 class="font-bold mb-2">تعديل بيانات الموظف (للمشرف)</h4>
+      <div class="grid sm:grid-cols-2 gap-2"><input id="profPhone" class="border rounded-lg p-2" placeholder="رقم الهاتف"><input id="profJoin" type="date" class="border rounded-lg p-2"><input id="profTitle" class="border rounded-lg p-2" placeholder="المسمى الوظيفي"><input id="profNotes" class="border rounded-lg p-2" placeholder="تفاصيل إضافية"><textarea id="profBio" class="border rounded-lg p-2 sm:col-span-2" placeholder="معلومات شخصية / ملاحظات كاملة"></textarea></div>
+      <button onclick="saveStaffProfile()" class="mt-3 bg-blue-900 text-white rounded-lg px-4 py-2 font-bold">حفظ الملف</button></div>
+      </div>`);
+    ensureModal('unitHistoryModal',`<div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5"><div class="flex justify-between"><h2 id="unitHistoryTitle" class="text-xl font-extrabold">سجل الموقع</h2><button onclick="closeExtraModal('unitHistoryModal')" class="text-2xl">×</button></div><div id="unitHistoryBody" class="mt-3"></div></div>`);
+    window.closeExtraModal=id=>{const e=document.getElementById(id);e.classList.add('hidden');e.classList.remove('flex');};
+    window.openEmployeeProfile=name=>{
+      const a=managedAccounts.find(x=>x.name===name)||{},p=staffProfiles[name]||{};
+      document.getElementById('profileName').textContent=name;
+      document.getElementById('profileMascot').innerHTML='<span>'+(a.gender==='female'?'👩🏻‍💼':'👨🏻‍💼')+'</span>';
+      const joined=p.joinDate||a.joinDate||'غير محدد';
+      document.getElementById('profileInfo').innerHTML=[
+        ['الاسم',name],['اسم المستخدم',a.username||'—'],['تاريخ الالتحاق',joined],['المسمى الوظيفي',p.title||'موظف'],['الهاتف',p.phone||'—'],['مدة الخدمة',serviceLength(joined)],['معلومات شخصية',p.bio||'—'],['تفاصيل إضافية',p.notes||'—']
+      ].map(([k,v])=>`<div class="bg-slate-50 rounded-xl p-3"><div class="text-xs text-slate-500">${k}</div><div class="font-bold break-words">${escapeExtra(v)}</div></div>`).join('');
+      const work=tasks.filter(t=>(t.assignees||[]).includes(name)||t.completedBy===name).sort((x,y)=>(y.id||0)-(x.id||0));
+      document.getElementById('profileHistory').innerHTML='<h4 class="font-extrabold mb-2">سجل الأعمال الكامل ('+work.length+')</h4>'+(work.map(t=>`<div class="history-row"><div class="font-bold">${escapeExtra(t.location)} — ${escapeExtra(t.taskType)}</div><div class="text-xs text-slate-500">${escapeExtra(t.date||'')} | ${escapeExtra(t.status==='completed'?'منجزة':t.status==='in_progress'?'قيد التنفيذ':t.status==='paused'?'متوقفة':'قيد الانتظار')} ${t.completedAt?' | '+escapeExtra(t.completedAt):''}</div>${t.notes?'<div class="text-xs mt-1">ملاحظة: '+escapeExtra(t.notes)+'</div>':''}${t.staffNote?'<div class="text-xs mt-1">ملاحظة الموظف: '+escapeExtra(t.staffNote)+'</div>':''}</div>`).join('')||'<p class="text-gray-500">لا توجد أعمال مسجلة.</p>');
+      const edit=document.getElementById('profileEditArea');edit.classList.toggle('hidden',currentUser?.role!=='supervisor');
+      if(currentUser?.role==='supervisor'){document.getElementById('profPhone').value=p.phone||'';document.getElementById('profJoin').value=p.joinDate||'';document.getElementById('profTitle').value=p.title||'';document.getElementById('profNotes').value=p.notes||'';document.getElementById('profBio').value=p.bio||'';}
+      profile.classList.remove('hidden');profile.classList.add('flex');
+    };
+    function serviceLength(date){if(!date)return 'غير محددة';const d=new Date(date);if(isNaN(d))return 'غير محددة';let days=Math.max(0,Math.floor((Date.now()-d.getTime())/86400000));return Math.floor(days/365)+' سنة، '+Math.floor(days%365/30)+' شهر، '+days%30+' يوم';}
+    function escapeExtra(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    window.saveStaffProfile=()=>{if(currentUser?.role!=='supervisor')return;const n=document.getElementById('profileName').textContent;staffProfiles[n]={phone:document.getElementById('profPhone').value,joinDate:document.getElementById('profJoin').value,title:document.getElementById('profTitle').value,notes:document.getElementById('profNotes').value,bio:document.getElementById('profBio').value,updatedAt:new Date().toISOString()};persist(PROFILE_KEY,'shahan/staffProfiles',staffProfiles);openEmployeeProfile(n);showToast('تم حفظ الملف الشخصي');};
+    window.openUnitHistory=name=>{
+      const records=(unitHistory[name]||[]).slice().sort((a,b)=>b.timestamp-a.timestamp);
+      const work=tasks.filter(t=>t.location===name).map(t=>({date:t.date||'—',task:t.taskType,status:t.status,timestamp:t.id||0,notes:t.notes||''}));
+      const all=[...records,...work].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+      document.getElementById('unitHistoryTitle').textContent='سجل '+name;
+      document.getElementById('unitHistoryBody').innerHTML='<div class="text-sm font-bold mb-2">عدد مرات تنفيذ الأعمال: '+all.filter(x=>x.status==='completed'||x.status==='منجز').length+'</div>'+(all.map(x=>`<div class="history-row"><b>${escapeExtra(x.task||'عمل مسجل')}</b><div class="text-xs text-gray-500">${escapeExtra(x.date||'')} — ${escapeExtra(x.status||'')}</div>${x.notes?'<p class="text-xs">'+escapeExtra(x.notes)+'</p>':''}</div>`).join('')||'<p class="text-gray-500">لا يوجد سجل لهذا الموقع حتى الآن.</p>');
+      const m=document.getElementById('unitHistoryModal');m.classList.remove('hidden');m.classList.add('flex');
+    };
+    // Add persistent history controls to every apartment and office tile.
+    const oldRenderApartments=window.renderApartments;
+    window.renderApartments=function(){oldRenderApartments();document.querySelectorAll('#apartmentsGrid button').forEach(b=>{const card=b.closest('div.bg-white');if(!card||card.querySelector('.unit-history-btn'))return;const label=card.querySelector('.text-base')?.textContent;if(label){const n=label.trim();const x=document.createElement('button');x.className='unit-history-btn mt-2 w-full border border-slate-300 rounded-xl py-2 text-xs font-bold';x.textContent='📚 سجل التنظيف والتفاصيل';x.onclick=()=>openUnitHistory(n);card.appendChild(x);}});};
+    const oldRenderOffices=window.renderOffices;
+    window.renderOffices=function(){oldRenderOffices();document.querySelectorAll('#officesGrid > div').forEach(card=>{if(card.querySelector('.unit-history-btn'))return;const n=card.querySelector('span')?.textContent?.trim();if(n){const x=document.createElement('button');x.className='unit-history-btn mt-2 w-full border border-slate-300 rounded-xl py-2 text-xs font-bold';x.textContent='📚 سجل التنظيف والتفاصيل';x.onclick=()=>openUnitHistory(n);card.appendChild(x);}});};
+    // Keep profiles reachable by supervisor and employee themselves.
+    const oldStaffDetail=window.openStaffDetailModal;
+    window.openStaffDetailModal=function(name){oldStaffDetail(name);const box=document.getElementById('sdmActivityBox');if(box&&!box.querySelector('.profile-open-btn')){const b=document.createElement('button');b.className='profile-open-btn mt-3 w-full rounded-xl bg-indigo-50 text-indigo-900 font-bold p-2';b.textContent='👤 فتح الملف الشخصي وسجل الأعمال';b.onclick=()=>openEmployeeProfile(name);box.appendChild(b);}};
+    // Add employee profile shortcut in staff area.
+    function addStaffProfileShortcut(){const root=document.getElementById('staffTasksList');if(root&&!document.getElementById('myProfileShortcut')){const b=document.createElement('button');b.id='myProfileShortcut';b.className='w-full bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl p-3 font-extrabold mb-3';b.textContent='👤 ملفي الشخصي وسجل أعمالي';b.onclick=()=>openEmployeeProfile(currentUser.name);root.parentNode.insertBefore(b,root);}}
+    const oldStaffView=window.renderStaffView;
+    window.renderStaffView=function(){oldStaffView();addStaffProfileShortcut();};
+    // Dynamic task form: task family determines floor/zone selector. Multiple floors are supported.
+    const oldOpenTask=window.openTaskModal;
+    window.openTaskModal=function(location='',category='apt'){
+      oldOpenTask(location,category);
+      let holder=document.getElementById('taskDynamicScope');
+      if(!holder){holder=document.createElement('div');holder.id='taskDynamicScope';holder.className='mt-2';document.getElementById('modalTaskType').parentElement.appendChild(holder);}
+      const floorOptions=Array.from({length:42},(_,i)=>i+1).map(n=>`<option value="${n}">الطابق ${n}</option>`).join('');
+      holder.innerHTML=`<label class="block text-xs font-bold mb-1">نطاق المهمة / الطوابق (يمكن اختيار أكثر من طابق)</label><select id="taskScope" multiple size="5" class="w-full border rounded-xl p-2 text-sm">${floorOptions}<option value="الممرات">الممرات</option><option value="المصاعد">المصاعد</option><option value="السلالم">السلالم</option></select><p class="text-[10px] text-gray-500 mt-1">اختياري للمهمات داخل شقة أو مكتب، ومطلوب للمكنسة والمصاعد والسلالم والممرات.</p>`;
+      const facilityLike=['facility','vacuum','elevator','stairs','corridor'].includes(category)||/مكنسة|مصاعد|سلالم|ممرات/.test(location);
+      holder.classList.toggle('hidden',!facilityLike);
+      const select=document.getElementById('taskScope');select.required=facilityLike;
+      if(facilityLike&&location)Array.from(select.options).forEach(o=>{if(location.includes(o.value))o.selected=true;});
+    };
+    const originalSubmit=window.submitNewTask;
+    window.submitNewTask=async function(){
+      const scope=document.getElementById('taskScope');
+      if(scope&&!scope.parentElement.classList.contains('hidden')){
+        const vals=Array.from(scope.selectedOptions).map(o=>o.value);
+        if(!vals.length){alert('يرجى اختيار طابق واحد أو أكثر لنطاق المهمة.');return;}
+        const loc=document.getElementById('modalLocation');if(!loc.value.trim())loc.value=vals.map(v=>'الطابق '+v).join('، ');
+        const notes=document.getElementById('modalNotes');notes.value=(notes.value?notes.value+' | ':'')+'النطاق: '+vals.join('، ');
+      }
+      await originalSubmit();
+    };
+    // Friday/self-service: employee can select routine work and begin it immediately.
+    function addSelfService(){if(currentUser?.role!=='staff')return;let box=document.getElementById('staffSelfService');if(box)return;box=document.createElement('div');box.id='staffSelfService';box.className='extra-panel mb-4';box.innerHTML=`<h3 class="font-extrabold mb-2">🧹 بدء مهمة ذاتية (للموظف المناوب)</h3><p class="text-xs text-gray-500 mb-2">اختر العمل والنطاق ثم ابدأ؛ ستظهر المهمة في سجل المشرف وبقية الحسابات عند توفر المزامنة السحابية.</p><select id="selfTaskType" class="w-full border rounded-xl p-2 mb-2"><option>تنظيف الممرات من النفايات والكراتين</option><option>تنظيف المصاعد</option><option>مكنسة الممرات</option><option>مسح الممرات</option><option>تنظيف السلالم</option></select><select id="selfTaskFloors" multiple size="4" class="w-full border rounded-xl p-2 mb-2">${Array.from({length:42},(_,i)=>`<option value="${i+1}">الطابق ${i+1}</option>`).join('')}</select><textarea id="selfTaskNote" class="w-full border rounded-xl p-2 mb-2" placeholder="ملاحظة (اختياري)"></textarea><button id="selfStartBtn" class="bg-emerald-700 text-white rounded-xl px-4 py-2 font-bold">بدء العمل الآن</button>`;const root=document.getElementById('staffTasksList');root?.parentNode.insertBefore(box,root);document.getElementById('selfStartBtn').onclick=()=>{const type=document.getElementById('selfTaskType').value,fl=Array.from(document.getElementById('selfTaskFloors').selectedOptions).map(o=>o.value),note=document.getElementById('selfTaskNote').value;if(!fl.length){alert('يرجى اختيار طابق واحد على الأقل.');return;}const now=Date.now(),loc='المناطق المشتركة — '+fl.map(x=>'الطابق '+x).join('، ');const t={id:now, date:new Date().toLocaleDateString('ar-IQ'),location:loc,taskType:type,notes:note,assignees:[currentUser.name],status:'in_progress',createdAt:new Date().toLocaleTimeString('en-US'),startedAt:new Date().toLocaleTimeString('en-US'),startedTimestamp:now,activeStaff:currentUser.name,completedBy:null,totalPausedMs:0};tasks.unshift(t);persist('shahan_tasks_v3','shahan/tasks',tasks);if(typeof pushNotification==='function')pushNotification(['supervisor'],`بدأ ${currentUser.name} مهمة ذاتية: ${type}`,'task',t.id);renderDashboard();renderStaffView();showToast('تم تسجيل المهمة وبدء العمل');};}
+    const oldApply=window.applyUserView;window.applyUserView=function(){oldApply();addSelfService();};
+    // Recurring work calendar: visible to all roles; editable by supervisor.
+    function addRecurringCalendar(){const anchor=document.getElementById('view-dashboard')||document.getElementById('mainApp');if(!anchor||document.getElementById('recurringDutyPanel'))return;const panel=document.createElement('section');panel.id='recurringDutyPanel';panel.className='extra-panel my-4';panel.innerHTML=`<div class="flex flex-wrap justify-between gap-2 items-center"><div><h3 class="font-extrabold">🗓 الجدول التاريخي للأعمال الدورية</h3><p class="text-xs text-gray-500">مواعيد شهرية ثابتة — تظهر لجميع الحسابات</p></div><button id="editRecurringBtn" class="hidden bg-blue-900 text-white rounded-lg px-3 py-2 text-xs font-bold">تعديل الجدول</button></div><div id="recurringDutyRows" class="mt-3"></div>`;
+      anchor.appendChild(panel);renderRecurring();document.getElementById('editRecurringBtn').classList.toggle('hidden',currentUser?.role!=='supervisor');document.getElementById('editRecurringBtn').onclick=editRecurring; }
+    window.getRecurring=()=>recurringDuties;
+    function renderRecurring(){const r=document.getElementById('recurringDutyRows');if(!r)return;r.innerHTML=recurringDuties.filter(x=>x.active!==false).map(x=>`<div class="history-row"><b>${escapeExtra(x.title)}</b><div class="text-sm text-slate-600">الأيام: ${x.days.join('، ')} من كل شهر</div></div>`).join('');}
+    function editRecurring(){if(currentUser?.role!=='supervisor')return;const s=prompt('أدخل الأيام الشهرية لكل عمل بصيغة أرقام مفصولة بفواصل.\\nتنظيف بينتهاوس ٤٢٠١ — الأيام الحالية: '+recurringDuties[0].days.join(','),recurringDuties[0].days.join(','));if(s===null)return;const d=s.split(',').map(x=>Number(x.trim())).filter(x=>x>=1&&x<=31);if(!d.length)return alert('أدخل أياماً صحيحة.');recurringDuties[0].days=d;const t=prompt('أيام تنظيف مكتب ومطبخ المهندسين وغرفة CCTV:',recurringDuties[1].days.join(','));if(t!==null){const dd=t.split(',').map(x=>Number(x.trim())).filter(x=>x>=1&&x<=31);if(dd.length)recurringDuties[1].days=dd;}persist(EXTRA_PLAN_KEY,'shahan/recurringDuties',recurringDuties);renderRecurring();}
+    // Remove the obsolete plans navigation and hide its view without deleting stored historical data.
+    document.getElementById('tab-plans')?.classList.add('hidden');document.getElementById('view-plans')?.classList.add('hidden');
+    // Cloud listeners for the new persistent records and account changes; re-render after updates.
+    function attachExtraCloud(){if(typeof cloudDb==='undefined'||!cloudDb||!isCloudConnected)return;cloudDb.ref('shahan/staffProfiles').on('value',s=>{if(s.exists()){staffProfiles=s.val()||{};localStorage.setItem(PROFILE_KEY,JSON.stringify(staffProfiles));}});cloudDb.ref('shahan/recurringDuties').on('value',s=>{if(s.exists()){recurringDuties=s.val()||recurringDuties;localStorage.setItem(EXTRA_PLAN_KEY,JSON.stringify(recurringDuties));renderRecurring();}});cloudDb.ref('shahan/unitHistory').on('value',s=>{if(s.exists()){unitHistory=s.val()||{};localStorage.setItem(UNIT_KEY,JSON.stringify(unitHistory));}});}
+    const oldInit=window.initFirebaseSync;window.initFirebaseSync=function(){oldInit();setTimeout(attachExtraCloud,1500);};
+    const oldRenderAll=window.renderAll;window.renderAll=function(){oldRenderAll();addRecurringCalendar();};
+    document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{addRecurringCalendar();addSelfService();},500));
+    setTimeout(attachExtraCloud,1500);
+    window.addEventListener('online',()=>{if(typeof showToast==='function')showToast('عاد الاتصال بالإنترنت');});
+  })();
+  </script>
+
+<style>
+.del{margin-inline-start:6px;opacity:.75}.shift{border-radius:10px;padding:5px 8px;font-weight:800;white-space:nowrap;transition:transform .15s}
+.shift:not(:disabled):active{transform:scale(.88)}.shift.AM{background:#fef3c7;color:#92400e}.shift.PM{background:#e0e7ff;color:#3730a3}.shift.OFF{background:#fee2e2;color:#b91c1c}
+@media (prefers-reduced-motion:no-preference){
+@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes pop{from{opacity:0;transform:scale(.92)}}
+[id^=view-]:not(.hidden),[id^=staffView]:not(.hidden){animation:up .35s ease-out}
+#view-dashboard:not(.hidden) .grid>*,#apartmentsGrid>*,#officesGrid>*,#modelsGrid>*{animation:pop .35s ease-out backwards}
+.grid>:nth-child(2){animation-delay:.06s!important}.grid>:nth-child(3){animation-delay:.12s!important}.grid>:nth-child(4){animation-delay:.18s!important}
+[id$=Modal]:not(.hidden)>div,#notifDropdown:not(.hidden){animation:pop .25s ease-out}
+.msg.new{animation:pop .3s ease-out}button{transition:transform .12s,background-color .2s}button:active{transform:scale(.95)}}
+</style>
+<script>
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
+function canDel(m){return currentUser&&(currentUser.role==="supervisor"||m.sender===currentUser.name);}
+function openChatMedia(id){const m=chatMessages.find(x=>x.id===id);if(m)openMediaModal("صورة من "+m.sender,m.media);}
+function deleteChatMsg(b,id){
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent="تأكيد الحذف؟";setTimeout(()=>{delete b.dataset.sure;b.textContent="🗑";},3000);return;}
+ const m=chatMessages.find(x=>x.id===id);if(!m||!canDel(m))return;
+ chatMessages=chatMessages.filter(x=>x.id!==id);
+ try{localStorage.setItem("shahan_chat_v1",JSON.stringify(chatMessages));}catch(e){}
+ if(isCloudConnected&&cloudDb)cloudDb.ref("shahan/chat").set(chatMessages.length?chatMessages:{cleared:{at:Date.now()}});
+ renderChatUI();
+}
+function cycleShift(n,d){
+ if(currentUser?.role!=="supervisor")return;
+ const all=scheduleData.shifts||(scheduleData.shifts={}),p=all[n]||(all[n]={}),off=scheduleData.offDays[n]===d;
+ if(off){scheduleData.offDays[n]=-1;p["d"+d]="AM";}else if(p["d"+d]==="PM")scheduleData.offDays[n]=d;else p["d"+d]="PM";
+ syncSave("shahan_schedule_v1","shahan/schedule",scheduleData);renderSchedule();
+}
+(function(){
+ const T={};`إدارة الفريق والحسابات|Team & accounts|بڕێڤەبرنا تیمی|بەڕێوەبردنی تیم
+إرسال|Send|فرێکرن|ناردن
+إرسال وتوجيه المهمة الآن|Send task now|ئەرکی فرێکە|ئەرکەکە بنێرە
+إضافة الموظف|Add employee|کارمەندی زێدەکە|کارمەند زیاد بکە
+إعادة الافتراضي|Reset default|ڤەگەڕاندن|گەڕاندنەوە
+إغلاق|Close|گرتن|داخستن
+إلغاء|Cancel|هەلوەشاندن|هەڵوەشاندنەوە
+اسم المستخدم|Username|ناڤێ بکارهێنەری|ناوی بەکارهێنەر
+الاسم|Name|ناڤ|ناو
+الرقم السري|Password|وشەیا نهێنی|وشەی نهێنی
+التقييمات والنجوم|Ratings & stars|هەلسەنگاندن و ستێرک|هەڵسەنگاندن و ئەستێرە
+الجدول والإجازات|Schedule & leave|خشتە و بێهنڤەدان|خشتە و پشوو
+جدول العمل والإجازات|Work schedule & leave|خشتێ کاری و بێهنڤەدانێ|خشتەی کار و پشوو
+جدول العمل والإجازات الأسبوعية|Weekly work schedule|خشتێ کاری یێ حەفتیانە|خشتەی کاری هەفتانە
+دردشة الفريق|Team chat|چاتا تیمی|چاتی تیم
+دردشة فريق برج شاهان (Group Chat)|Shahan Tower group chat|گرووپێ بورجا شاهان|گرووپی بورجی شاهان
+رسائل نصية، تسجيلات صوتية، صور، فيديو، وملفات|Text, voice, photos, video, files|نامە، دەنگ، وێنە، ڤیدیۆ، فایل|نامە، دەنگ، وێنە، ڤیدیۆ، پەڕگە
+مجموعة العمل|Work group|گرووپێ کاری|گرووپی کار
+تسجيل|Record|تۆمارکرن|تۆمارکردن
+تسجيل صوتي|Voice note|تۆمارا دەنگی|تۆماری دەنگی
+اكتب رسالتك للفريق...|Write a message...|نامەیا خۆ بنڤیسە...|نامەکەت بنووسە...
+لا توجد رسائل بعد. ابدأ المحادثة مع الفريق الآن!|No messages yet. Start the chat!|هێشتا چ نامە نینن|هێشتا هیچ نامەیەک نییە
+حذف|Delete|ژێبرن|سڕینەوە
+تأكيد الحذف؟|Confirm delete?|ژێببەم؟|بیسڕمەوە؟
+اضغط على الخانة للتبديل: AM ثم PM ثم إجازة|Tap a cell: AM, PM, off|کلیک بکە: AM، PM، بێهنڤەدان|کرتە بکە: AM، PM، پشوو
+إجازة|Off|بێهنڤەدان|پشوو
+الأحد|Sunday|ئێکشەمبی|یەکشەممە
+الاثنين|Monday|دووشەمبی|دووشەممە
+الثلاثاء|Tuesday|سێشەمبی|سێشەممە
+الأربعاء|Wednesday|چارشەمبی|چوارشەممە
+الخميس|Thursday|پێنجشەمبی|پێنجشەممە
+الجمعة|Friday|ئەینی|هەینی
+السبت|Saturday|شەمبی|شەممە
+حفظ التعديلات|Save changes|پاراستنا گۆهۆڕینان|پاشەکەوتکردن
+رجوع|Back|زڤڕین|گەڕانەوە
+طباعة|Print|چاپکرن|چاپکردن
+طباعة الجدول|Print schedule|خشتەی چاپ بکە|خشتەکە چاپ بکە
+مهامي|My tasks|ئەرکێن من|ئەرکەکانم
+المنجزة|Done|تمامبووی|تەواوبوو
+الجارية|In progress|د کاری دا|لە کاردایە
+الموظف|Employee|کارمەند|کارمەند
+المهمة|Task|ئەرک|ئەرک
+الموقع|Location|جه|شوێن
+بحث...|Search...|لێگەریان...|گەڕان...
+كل الطوابق|All floors|هەمی قات|هەموو نهۆمەکان
+عنوان التعليمات|Instruction title|ناڤونیشانێ ڕێنمایان|ناونیشانی ڕێنمایی
+نشر التعليمات|Publish instructions|ڕێنمایان بەلاڤکە|ڕێنمایی بڵاوبکەرەوە
+تنظيف ومسح الأرض|Floor cleaning|پاقژکرنا عەردی|پاککردنەوەی زەوی
+تنظيف وتعقيم إضافي|Extra cleaning & sanitizing|پاقژکرنا زێدە|پاککردنەوەی زیادە
+تنظيف بالمكنسة الكهربائية|Vacuuming|گێزککرنا کارەبایی|گسکی کارەبایی
+المشرف (هود)|Supervisor (Hood)|سەرپەرشت (هود)|سەرپەرشتیار (هود)
+متصل سحابياً|Cloud connected|گرێدایی کلاود|بەستراوە بە کلاود
+وضع محلي|Local mode|دۆخێ ناڤخۆیی|دۆخی ناوخۆیی
+تفعيل التنبيهات|Enable alerts|ئاگەهداریان چالاک بکە|ئاگادارییەکان چالاک بکە
+التعليمات والمهام اليومية للموظفين|Daily staff instructions|ڕێنمایێن ڕۆژانە یێن کارمەندان|ڕێنمایی ڕۆژانەی کارمەندان
+تظهر مباشرة على الشاشة الرئيسية لكل موظف فور نشرها|Shown on every employee's home screen once published|ئێکسەر ل سەر شاشا هەر کارمەندەکی دیار دبیت|ڕاستەوخۆ لە شاشەی هەر کارمەندێک دەردەکەوێت
+مزامنة فورية|Instant sync|هەڤدەمکرنا دەستبەجێ|هاوکاتکردنی دەستبەجێ
+نص التعليمات أو المهام اليومية...|Instructions or daily tasks...|دەقێ ڕێنمایان...|دەقی ڕێنمایی یان ئەرکەکان...
+لم يتم نشر تعليمات يومية بعد.|No daily instructions yet.|هێشتا چ ڕێنمایی نینن.|هێشتا هیچ ڕێنماییەک نییە.
+لا توجد تعليمات إضافية من المشرف اليوم|No extra instructions today|ئەڤرۆ چ ڕێنمایێن زێدە نینن|ئەمڕۆ ڕێنمایی زیادە نییە
+التعليمات والمهام اليومية من المشرف|Supervisor's daily instructions|ڕێنمایێن ڕۆژانە یێن سەرپەرشتی|ڕێنمایی ڕۆژانەی سەرپەرشتیار
+في استراحة|On break|د بێهنڤەدانێ دا|لە پشوودایە
+متاح|Available|بەردەستە|بەردەستە
+متوفر حالياً|Available now|نۆکە بەردەستە|ئێستا بەردەستە
+لا توجد مهمة جارية حالياً|No active task|چ کارێ بەردەوام نینە|هیچ ئەرکێکی چالاک نییە
+لا توجد مهام مسندة إليك حالياً|No tasks assigned to you|چ کار بۆ تە نینن|هیچ ئەرکێکت نییە
+لا توجد إشعارات حالياً|No notifications|چ ئاگەهداری نینن|هیچ ئاگادارییەک نییە
+قيد الانتظار|Pending|ل هیڤیێ|چاوەڕوان
+قيد التنفيذ|In progress|د کاری دا|لە کاردایە
+انتظار|Pending|ل هیڤیێ|چاوەڕوان
+جاري|Active|بەردەوام|بەردەوام
+منجز|Done|تمامبووی|تەواوبوو
+استراحة|Break|بێهنڤەدان|پشوو
+بدء المهمة وحساب الوقت|Start task & timer|دەست ب کاری بکە|دەستپێکردنی ئەرک و کات
+إنهاء المهمة|Finish task|کاری خلاس بکە|تەواوکردنی ئەرک
+إنهاء مع إرفاق صورة / ملاحظة|Finish with photo / note|خلاسکرن ب وێنە / تێبینی|تەواوکردن بە وێنە / تێبینی
+استئناف العمل|Resume work|کاری بەردەوام بکە|بەردەوامبوون لە کار
+عرض مرفق المشرف|View supervisor attachment|هاڤپێچێ سەرپەرشتی ببینە|هاوپێچی سەرپەرشتیار ببینە
+حذف المهمة؟|Delete task?|کاری ژێببەم؟|ئەرکەکە بسڕمەوە؟
+شقة|Apartment|شوقە|شوقە
+مكتب|Office|ئۆفیس|ئۆفیس
+شقة نموذجية|Model apartment|شوقەیا نموونەیی|شوقەی نموونەیی
+إسناد|Assign|سپارتن|سپاردن
+إرسال مهمة|Send task|کاری فرێکە|ئەرک بنێرە
+توجيه موظف|Assign employee|کارمەندی فرێکە|کارمەند بنێرە
+توجيه مهمة جديدة مباشرة لهذا الموظف|New task for this employee|کارەکێ نوو بۆ ڤی کارمەندی|ئەرکێکی نوێ بۆ ئەم کارمەندە
+الموقع / رقم الشقة / المرفق|Location / apartment no. / facility|جه / ژمارا شوقێ|شوێن / ژمارەی شوقە
+تنظيف الشقة وفقاً لطلب الزبون|Cleaning on guest request|پاقژکرن ل دویڤ داخوازێ|پاککردنەوە بەپێی داواکاری
+تنظيف الشقة في حالة جيك ان (Check-in)|Check-in cleaning|پاقژکرنا Check-in|پاککردنەوەی Check-in
+تنظيف الشقة في حالة جيك اوت (Check-out)|Check-out cleaning|پاقژکرنا Check-out|پاککردنەوەی Check-out
+تنظيف الشقة بعد أعمال الصيانة|Post-maintenance cleaning|پاقژکرن پشتی چاککرنێ|پاککردنەوە دوای چاککردنەوە
+ملاحظة إضافية (اختياري)|Extra note (optional)|تێبینیا زێدە (ئارەزوومەندانە)|تێبینی زیادە (ئارەزوومەندانە)
+المرفق|Attachment|هاڤپێچ|هاوپێچ
+إدارة الموظفين والحسابات والأرقام السرية|Staff, accounts & passwords|کارمەند و هەژمار و وشەیێن نهێنی|کارمەند و هەژمار و وشە نهێنییەکان
+إضافة موظف جديد|Add new employee|کارمەندەکێ نوو زێدەکە|زیادکردنی کارمەندی نوێ
+صلاحية المشرف فقط|Supervisor only|تنێ سەرپەرشت|تەنها سەرپەرشتیار
+تغيير الرقم السري|Change password|وشەیا نهێنی بگۆهۆڕە|گۆڕینی وشەی نهێنی
+تعديل / رقم سري|Edit / password|گۆهۆڕین / وشەیا نهێنی|دەستکاری / وشەی نهێنی
+تقييمات الموظفين الأسبوعية والشهرية (من 10 نقاط)|Weekly & monthly ratings (out of 10)|هەلسەنگاندنا حەفتیانە و هەیڤانە (ژ ١٠)|هەڵسەنگاندنی هەفتانە و مانگانە (لە ١٠)
+تقييماتي والنجوم|My ratings & stars|هەلسەنگاندنێن من|هەڵسەنگاندنەکانم
+أفضل موظف حالياً|Best employee now|باشترین کارمەند|باشترین کارمەند
+ملفي الشخصي وسجل أعمالي|My profile & work log|پرۆفایلێ من|پرۆفایل و تۆماری کارم
+سجل التنظيف والتفاصيل|Cleaning history|تۆمارا پاقژکرنێ|مێژووی پاککردنەوە
+بدء مهمة ذاتية (للموظف المناوب)|Start own task (on duty)|دەست ب کارێ خۆ بکە|دەستپێکردنی ئەرکی خۆیی
+بدء العمل الآن|Start work now|نۆکە دەست پێ بکە|ئێستا دەست پێ بکە
+المصاعد|Elevators|ئەسانسۆر|مەسعەدەکان
+الممرات|Corridors|ڕێڕەو|ڕاڕەوەکان
+السلالم|Stairs|دەرەجە|پەیژەکان`.split("\n").forEach(l=>{const [a,...r]=l.split("|");T[a]=r;});
+ const long=Object.keys(T).filter(k=>k.length>9).sort((a,b)=>b.length-a.length);
+ function tr(s){const i={en:0,ku_ba:1,ku_so:2}[currentLang];if(i===undefined)return s;
+  const m=s.match(/^([^ء-ي]*)(.*?)([\s:!.⭐)(]*)$/s);if(m&&T[m[2]])return m[1]+T[m[2]][i]+m[3];
+  if(T[s.trim()])return T[s.trim()][i];
+  long.forEach(k=>s=s.split(k).join(T[k][i]));return s;}
+ function put(o,key,cur,set){const c=o[key]||(o[key]={});if(cur!==c.out)c.ar=cur;c.out=tr(c.ar);if(c.out!==cur)set(c.out);}
+ const skip="script,style,textarea,.notr,[data-i18n],.msg p";
+ function walk(){
+  obs.disconnect();
+  document.querySelectorAll("option:not([value])").forEach(o=>o.value=o.value);
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode())if(!n.parentElement.closest(skip))put(n,"_t",n.nodeValue,v=>n.nodeValue=v);
+  document.querySelectorAll("[placeholder]").forEach(e=>put(e,"_p",e.placeholder,v=>e.placeholder=v));
+  watch();
+ }
+ const seen=new Set();let first=true;
+ function fresh(){document.querySelectorAll(".msg").forEach(e=>{if(!seen.has(e.dataset.mid)){if(!first)e.classList.add("new");seen.add(e.dataset.mid);}});if(seen.size)first=false;}
+ const obs=new MutationObserver(()=>{fresh();walk();});
+ function watch(){obs.observe(document.body,{childList:true,subtree:true,characterData:true});}
+ const old=window.setLanguage;window.setLanguage=l=>{old(l);walk();};
+ walk();if(currentUser){renderChatUI();renderSchedule();}
+})();
+</script>
+<style>
+#recurringDutyPanel{display:none}
+.row.red{background:#dc2626;color:#fff;border-radius:8px;padding:6px}
+#alarm{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;z-index:200;background:#dc2626;color:#fff;padding:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#alarm[hidden]{display:none}#alarm button{border:2px solid #fff;border-radius:10px;padding:6px 10px;font-weight:800}
+@media (prefers-reduced-motion:no-preference){#alarm{animation:flash 1s infinite}@keyframes flash{50%{background:#7f1d1d}}}
+.xp{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:10px;margin:12px 0;font-size:12px}
+.xp button,.xp input,.xp select{border:1px solid #d1d5db;border-radius:10px;padding:6px 10px;background:transparent}
+.xp .go{background:#1e3a8a;color:#fff;font-weight:800}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cg b{font-size:9px;overflow:hidden;white-space:nowrap}
+.xp .day{min-height:58px;padding:3px;border-radius:8px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.day i{font-style:normal;font-size:9px;border-radius:4px;background:#fde68a;color:#78350f;white-space:nowrap;overflow:hidden}
+.day i.bk{background:#1d4ed8;color:#fff}.xp .day.wk{background:rgba(59,130,246,.1)}.xp .day.today{border:2px solid #16a34a}.xp .day.sel{outline:3px solid #2563eb}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #8884}
+html.dark{color-scheme:dark}
+html.dark body,html.dark .bg-slate-50,html.dark .bg-gray-50,html.dark .bg-slate-100,html.dark .bg-gray-100{background:#0f172a!important}
+html.dark .bg-white,html.dark .xp,html.dark .extra-panel{background:#1e293b!important;color:#e2e8f0;border-color:#334155!important}
+html.dark :is(.text-gray-900,.text-gray-800,.text-gray-700,.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-950){color:#e2e8f0!important}
+html.dark :is(.text-gray-600,.text-gray-500,.text-slate-600,.text-slate-500){color:#94a3b8!important}
+html.dark :is(.bg-blue-50,.bg-emerald-50,.bg-amber-50,.bg-red-50,.bg-indigo-50,.bg-purple-50,.bg-blue-100,.bg-emerald-100,.bg-amber-100,.bg-red-100,.bg-indigo-100){background:#273449!important;color:#e2e8f0!important}
+html.dark :is(input,select,textarea){background:#0f172a!important;color:#e2e8f0!important;border-color:#475569!important}
+html.dark :is(.border,.border-t,.border-b,.divide-y>*){border-color:#334155!important}
+</style>
+<script>
+(function(){
+const L={ar:{m:"كانون الثاني,شباط,آذار,نيسان,أيار,حزيران,تموز,آب,أيلول,تشرين الأول,تشرين الثاني,كانون الأول",w:"سبت,أحد,اثنين,ثلاثاء,أربعاء,خميس,جمعة",t:"تقويم الأعمال والحجوزات",add:"حجز",ph:"اسم العمل",del:"حذف",none:"لا توجد أعمال في هذا اليوم",ed:"تعديل الأعمال الدورية",br:"استراحة",go:"بدء الاستراحة",res:"استئناف",stop:"إيقاف مؤقت",left:"المتبقي",done:"انتهت الساعة",th:"فاتح,داكن,حسب الهاتف"},
+en:{m:"January,February,March,April,May,June,July,August,September,October,November,December",w:"Sat,Sun,Mon,Tue,Wed,Thu,Fri",t:"Work calendar & bookings",add:"Book",ph:"Job name",del:"Delete",none:"Nothing on this day",ed:"Edit recurring jobs",br:"Break",go:"Start break",res:"Resume",stop:"Pause",left:"Left",done:"Hour used up",th:"Light,Dark,System"},
+ku_so:{m:"کانوونی دووەم,شوبات,ئازار,نیسان,ئایار,حوزەیران,تەمووز,ئاب,ئەیلوول,تشرینی یەکەم,تشرینی دووەم,کانوونی یەکەم",w:"شەممە,١شەم,٢شەم,٣شەم,٤شەم,٥شەم,هەینی",t:"ساڵنامەی کار و حجز",add:"حجزکردن",ph:"ناوی کار",del:"سڕینەوە",none:"هیچ کارێک نییە",ed:"دەستکاری کارە خولییەکان",br:"پشوو",go:"دەستپێکردنی پشوو",res:"بەردەوامبوون",stop:"وەستان",left:"ماوە",done:"کاتژمێرەکە تەواو بوو",th:"ڕووناک,تاریک,وەک مۆبایل"},
+ku_ba:{m:"کانوونا دووێ,شوبات,ئادار,نیسان,گولان,خزیران,تیرمەه,تەباخ,ئیلون,چریا ئێکێ,چریا دووێ,کانوونا ئێکێ",w:"شەمبی,ئێک,دوو,سێ,چار,پێنج,ئەینی",t:"سالنامەیا کار و حجزان",add:"حجزکە",ph:"ناڤێ کاری",del:"ژێبرن",none:"چ کار نینن",ed:"گۆهۆڕینا کارێن دەوری",br:"بێهنڤەدان",go:"دەستپێکرن",res:"بەردەوامبە",stop:"ڕاوەستان",left:"مایە",done:"دەمژمێر خلاس بوو",th:"ڕۆناهی,تاری,وەک مۆبایلێ"}};
+const l=()=>L[currentLang]||L.ar, sup=()=>currentUser?.role==="supervisor";
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let books=load("shahan_bookings"),breaks=load("shahan_breaks"),view=new Date(),sel=iso(new Date()),sig="";
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+const cloud=(path,v)=>{if(isCloudConnected&&cloudDb)cloudDb.ref("shahan/"+path).set(v);};
+if(isCloudConnected&&cloudDb){
+ cloudDb.ref("shahan/bookings").on("value",x=>{books=x.val()||{};keep("shahan_bookings",books);draw(true);});
+ cloudDb.ref("shahan/breaks").on("value",x=>{const c=x.val()||{};for(const k in breaks)if(!c[k]||(breaks[k].at||0)>(c[k].at||0)){c[k]=breaks[k];cloud("breaks/"+k,c[k]);}breaks=c;keep("shahan_breaks",breaks);});
+}
+// theme
+const mq=matchMedia("(prefers-color-scheme: dark)");let theme="system";try{theme=localStorage.getItem("shahan_theme")||"system"}catch(e){}
+const pick=document.createElement("select");pick.className="notr";pick.setAttribute("aria-label","المظهر");
+pick.style.cssText="position:fixed;bottom:10px;left:10px;z-index:90;border-radius:20px;padding:6px;border:1px solid #888;font-size:12px";document.body.appendChild(pick);
+function paint(){document.documentElement.classList.toggle("dark",theme==="dark"||(theme==="system"&&mq.matches));
+ pick.innerHTML=["light","dark","system"].map((v,i)=>`<option value="${v}">${["☀️","🌙","📱"][i]} ${l().th.split(",")[i]}</option>`).join("");pick.value=theme;}
+pick.onchange=()=>{theme=pick.value;try{localStorage.setItem("shahan_theme",theme)}catch(e){}paint();};mq.addEventListener("change",paint);
+// calendar
+const box=(id)=>{const d=document.createElement("div");d.id=id;d.className="xp notr";return d;};
+const cal=box("cal"),brk=box("brk");
+function items(date){const day=+date.slice(8);
+ return [...(window.getRecurring?.()||[]).filter(r=>r.active!==false&&r.days.includes(day)).map(r=>({title:r.title})),...Object.values(books).filter(b=>b.date===date).sort((a,b)=>a.time.localeCompare(b.time))];}
+function draw(force){
+ const key=[currentLang,currentUser?.name,sel,view.getMonth(),view.getFullYear(),iso(new Date()),JSON.stringify(window.getRecurring?.()),JSON.stringify(books)].join();
+ if(!force&&key===sig)return;const newLang=!sig.startsWith(currentLang+",");sig=key;if(newLang)paint();
+ const y=view.getFullYear(),m=view.getMonth(),lead=(new Date(y,m,1).getDay()+1)%7,today=new Date(),ws=new Date(today);ws.setDate(today.getDate()-(today.getDay()+1)%7);const we=new Date(ws);we.setDate(ws.getDate()+6);
+ let cells="<span></span>".repeat(lead);
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=iso(new Date(y,m,d)),it=items(k);
+  cells+=`<button class="day ${k>=iso(ws)&&k<=iso(we)?"wk":""} ${k===iso(today)?"today":""} ${k===sel?"sel":""}" data-day="${k}"><strong>${d}</strong>${it.slice(0,2).map(x=>`<i class="${x.id?"bk":""}">${esc(x.title)}</i>`).join("")}${it.length>2?`<small>+${it.length-2}</small>`:""}</button>`;}
+ const typed=cal.querySelector("#bt")?.value||"";
+ cal.innerHTML=`<div class="row"><button data-mv="-1">‹ ${l().m.split(",")[(m+11)%12]}</button><h3><b>${l().m.split(",")[m]} ${y}</b></h3><button data-mv="1">${l().m.split(",")[(m+1)%12]} ›</button></div><div style="text-align:center;padding:4px">${l().t}</div>
+ <div class="cg">${l().w.split(",").map(w=>`<b>${w}</b>`).join("")}${cells}</div>
+ <h4 style="margin-top:10px;font-weight:800">${sel}</h4>${items(sel).map(x=>`<div class="row"><span>${x.id?`${esc(x.time)} ${esc(x.title)} (${esc(x.who)})`:"🔁 "+esc(x.title)}</span>${x.id&&sup()?`<button data-del="${x.id}">${l().del}</button>`:""}</div>`).join("")||`<p>${l().none}</p>`}
+ <div style="display:${sup()?"flex":"none"};flex-wrap:wrap;gap:4px;margin-top:8px"><input id="bt" placeholder="${l().ph}" style="flex:1;min-width:130px"><input id="bh" type="time" value="09:00">${sup()?`<select id="bw">${managedAccounts.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("")}</select>`:""}<button class="go" data-add="1">${l().add}</button></div>${sup()?`<button data-ed="1" style="margin-top:8px">${l().ed}</button>`:""}`;
+ cal.querySelector("#bt").value=typed;
+}
+cal.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if((d.add||d.del||d.ed)&&!sup())return;
+ if(d.day)sel=d.day;
+ if(d.mv){view=new Date(view.getFullYear(),view.getMonth()+ +d.mv,1);sel=iso(view);}
+ if(d.ed){document.getElementById("editRecurringBtn")?.click();}
+ if(d.add){const t=cal.querySelector("#bt");if(!t.value.trim()){t.focus();return;}const id="b"+Date.now();
+  books[id]={id,date:sel,title:t.value.trim(),time:cal.querySelector("#bh").value,who:cal.querySelector("#bw")?.value||currentUser.name,by:currentUser.name};t.value="";keep("shahan_bookings",books);cloud("bookings/"+id,books[id]);}
+ if(d.del){delete books[d.del];keep("shahan_bookings",books);cloud("bookings/"+d.del,null);}
+ draw(true);};
+// break: 60 minutes per shift, resumable
+const HOUR=3600000, bk=n=>n.replace(/[.#$\[\]\/]/g,"_");
+function rec(n){const r=breaks[bk(n)];return r&&Date.now()-(r.start||r.since)<12*3600000?r:{since:Date.now(),used:0,start:0};}
+const used=r=>r.used+(r.start?Date.now()-r.start:0);
+const clock=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
+function save(n,r){r.at=Date.now();breaks[bk(n)]=r;keep("shahan_breaks",breaks);cloud("breaks/"+bk(n),r);}
+let last="";
+function drawBreak(){
+ const names=sup()?managedAccounts.map(a=>a.name):[currentUser.name];
+ const html=`<h3><b>☕ ${l().br}</b></h3>`+names.map(n=>{const r=rec(n),u=used(r);
+  const over=u>HOUR;
+  return `<div class="row ${u>=HOUR?"red":""}"><b>${esc(n)}</b><span>${r.start?"🟢 ":""}${over?"+"+clock(u-HOUR):l().left+" "+clock(HOUR-u)}</span>${sup()?"":`<button class="go" data-n="1">${r.start?"⏸ "+l().stop:"▶ "+(u?l().res:l().go)}</button>`}</div>`;}).join("");
+ if(html!==last){brk.innerHTML=last=html;}
+}
+brk.onclick=e=>{if(!e.target.closest("[data-n]")||sup())return;const n=currentUser.name,r=rec(n);
+ save(n,r.start?{...r,used:used(r),start:0}:{...r,start:Date.now()});drawBreak();};
+const A={ar:["بدأ استراحته","انتهت ساعة الاستراحة","إيقاف الجرس"],en:["started a break","break hour is over","Stop bell"],ku_so:["پشووی دەستپێکرد","کاتژمێری پشوو تەواو بوو","زەنگ بوەستێنە"],ku_ba:["دەست ب بێهنڤەدانێ کر","دەمژمێرا بێهنڤەدانێ خلاس بوو","زەنگێ ڕاوەستینە"]};
+const alarm=document.createElement("div");alarm.id="alarm";alarm.className="notr";alarm.hidden=true;document.body.appendChild(alarm);
+let ac,seen={},ringing=[],beat=0;
+const unlock=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();};
+addEventListener("pointerdown",unlock);addEventListener("keydown",unlock);
+function bell(times){if(!ac)return;for(let i=0;i<times;i++)[880,1320,2100].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.45;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);});}
+function watchBreaks(){
+ if(!currentUser){seen={};ringing=[];alarm.hidden=true;return;}
+ (sup()?managedAccounts.map(a=>a.name):[currentUser.name]).forEach(n=>{const r=rec(n),p=seen[n]||{},on=!!r.start,over=used(r)>=HOUR,a=A[currentLang]||A.ar;
+  if(on&&!p.on&&sup()){showToast("☕ "+n+" — "+a[0]);bell(1);}
+  if(over&&!p.over){ringing.push(n);navigator.vibrate?.([500,200,500]);}
+  if(!over)ringing=ringing.filter(x=>x!==n);
+  seen[n]={on,over};});
+ alarm.hidden=!ringing.length;
+ if(!ringing.length){alarm.dataset.k="";return;}
+ const k=currentLang+ringing.join();
+ if(alarm.dataset.k!==k){alarm.dataset.k=k;const a=A[currentLang]||A.ar;alarm.innerHTML=`<b>🔔 ${a[1]}: ${ringing.map(esc).join("، ")}</b><button>${a[2]}</button>`;}
+ if(beat++%3===0)bell(3);
+}
+alarm.onclick=e=>{if(e.target.closest("button")){ringing=[];alarm.hidden=true;}};
+function tick(){
+ watchBreaks();
+ if(!currentUser){cal.remove();brk.remove();return;}
+ const host=document.getElementById(sup()?"view-dashboard":"staffTasksList");if(!host)return;
+ const put=el=>sup()?host.appendChild(el):host.parentNode.insertBefore(el,host);
+ if(brk.parentNode!==(sup()?host:host.parentNode)){put(brk);put(cal);}
+ draw();drawBreak();
+}
+paint();tick();setInterval(tick,1000);
+})();
+</script>
+<script>
+const VAPID_KEY="PUT_YOUR_VAPID_KEY_HERE";
+(function(){
+ let token="",owner="";
+ const b=document.createElement("button");b.className="notr";b.textContent="🔔 تفعيل التنبيهات";
+ b.style.cssText="position:fixed;bottom:10px;right:10px;z-index:90;background:#1e3a8a;color:#fff;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:800";
+ document.body.appendChild(b);
+ const me=()=>!currentUser?"":currentUser.role==="supervisor"?"supervisor":currentUser.name;
+ const ref=()=>cloudDb.ref("shahan/pushTokens/"+token.replace(/[.#$\[\]\/]/g,"_"));
+ async function enable(ask){
+  try{
+   if(!("Notification" in window)||!("serviceWorker" in navigator))return ask&&showToast("على الآيفون: أضف الصفحة إلى الشاشة الرئيسية أولاً");
+   if(VAPID_KEY.startsWith("PUT_"))return ask&&showToast("مفتاح VAPID غير مضاف بعد");
+   if((ask?await Notification.requestPermission():Notification.permission)!=="granted")return ask&&showToast("لم يتم منح إذن التنبيهات");
+   await navigator.serviceWorker.register("sw.js");
+   token=await firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:await navigator.serviceWorker.ready});
+   owner=me();if(!owner)return;await ref().set({token,target:owner});
+   b.hidden=true;if(ask){showToast("تم تفعيل التنبيهات ✓");navigator.mediaDevices?.getUserMedia({audio:true}).then(m=>m.getTracks().forEach(t=>t.stop())).catch(()=>{});}
+  }catch(e){console.warn(e);if(ask)showToast("تعذر تفعيل التنبيهات");}
+ }
+ b.onclick=()=>enable(true);if(VAPID_KEY.startsWith("PUT_"))b.style.display="none";else window.requestPushPermission=()=>enable(true);
+ let last="";setInterval(()=>{const m=me();if(!m)b.hidden=true;
+  if(m===last)return;last=m;
+  if(m){b.hidden=false;enable(false);}else if(token&&owner){ref().remove();owner="";}},1000);
+})();
+</script>
+<style>
+:root{--ink:#0b2b3a;--teal:#0f766e;--gold:#d4a94f}
+html:not(.dark) body{background:#eef4f4!important}
+header{background:linear-gradient(120deg,#08202e,#0f4c5c 60%,#0f766e)!important;border-bottom:3px solid var(--gold)}
+.rounded-2xl,.xp,.extra-panel{border-radius:22px!important;box-shadow:0 8px 24px -14px rgba(8,45,60,.45)}
+.bg-blue-900,.xp .go{background:linear-gradient(135deg,#0f4c5c,#0f766e)!important;border-color:transparent!important}
+.bg-blue-950{background:var(--ink)!important}
+[id^=tab-],[id^=staffTab-]{border-radius:999px!important;margin:6px 3px;border:0!important;white-space:nowrap}
+[id^=tab-].text-blue-900,[id^=staffTab-].text-blue-900,[id^=tab-][class*="border-blue"],[id^=staffTab-][class*="border-blue"]{background:var(--teal)!important;color:#fff!important}
+#tab-dashboard::before{content:"📊 "}#tab-apartments::before{content:"🏠 "}#tab-models::before{content:"✨ "}#tab-offices::before{content:"💼 "}#tab-facilities::before{content:"🛗 "}#tab-schedule::before{content:"🗓️ "}#tab-chat::before{content:"💬 "}#tab-eval::before{content:"⭐ "}#tab-team::before{content:"👥 "}#tab-reports::before{content:"📑 "}
+:has(>#kpi-pending),:has(>#kpi-active),:has(>#kpi-done){position:relative;overflow:hidden;border-top:4px solid var(--gold)!important}
+:has(>#kpi-pending)::after,:has(>#kpi-active)::after,:has(>#kpi-done)::after{position:absolute;inset-inline-end:12px;bottom:8px;font-size:34px}
+:has(>#kpi-pending)::after{content:"⏳"}:has(>#kpi-active)::after{content:"🧹"}:has(>#kpi-done)::after{content:"🏆"}
+#doneBtn{display:flex;width:100%;justify-content:space-between;align-items:center;margin:12px 0;padding:18px;border-radius:22px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(120deg,#065f46,#0f766e);border-bottom:4px solid var(--gold)}
+#doneModal{position:fixed;inset:0;z-index:80;background:rgba(4,20,30,.65);display:flex;align-items:flex-end;justify-content:center}
+#doneModal.hidden{display:none}
+.sheet{background:#fff;color:#0f172a;width:100%;max-width:640px;height:88%;overflow:auto;border-radius:26px 26px 0 0;padding:16px}
+html.dark .sheet{background:#1e293b;color:#e2e8f0}
+.sheet input{width:100%;padding:10px;border-radius:12px;border:1px solid #8886;margin:10px 0;background:transparent}
+.sheet article{border:1px solid #8884;border-inline-start:5px solid var(--teal);border-radius:14px;padding:10px;margin-bottom:8px;font-size:13px}
+.sheet button{padding:6px 12px;border-radius:10px;border:1px solid #8886;margin-top:6px}
+[id$=Modal]{transition:opacity .28s,display .28s allow-discrete}[id$=Modal].hidden{opacity:0}
+@starting-style{[id$=Modal]:not(.hidden){opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+.sheet{transition:transform .3s}#doneModal.hidden .sheet{transform:translateY(100%)}@starting-style{#doneModal:not(.hidden) .sheet{transform:translateY(100%)}}
+::view-transition-old(root){animation:.18s both out}::view-transition-new(root){animation:.32s both in}
+@keyframes out{to{opacity:0;transform:scale(.98)}}@keyframes in{from{opacity:0;transform:translateY(22px)}}}
+</style>
+<script>
+(function(){
+const L={ar:["الأعمال المنجزة","بحث بالموقع أو الموظف","لا توجد أعمال منجزة","إغلاق","عرض الإثبات","حذف"],en:["Completed work","Search place or employee","No completed work","Close","View proof","Delete"],ku_so:["کارە تەواوکراوەکان","گەڕان بە شوێن یان کارمەند","هیچ کارێکی تەواوکراو نییە","داخستن","بینینی بەڵگە","سڕینەوە"],ku_ba:["کارێن تمامبووی","لێگەریان ب جه یان کارمەند","چ کارێن تمامبووی نینن","گرتن","بەلگەی ببینە","ژێبرن"]};
+const l=()=>L[currentLang]||L.ar,sup=()=>currentUser?.role==="supervisor";
+const list=()=>tasks.filter(t=>t.status==="completed"&&(sup()||t.assignees.includes(currentUser?.name))).sort((a,b)=>(b.completedTimestamp||0)-(a.completedTimestamp||0));
+const btn=document.createElement("button");btn.id="doneBtn";btn.type="button";btn.className="notr";
+const m=document.createElement("div");m.id="doneModal";m.className="hidden notr";
+m.innerHTML='<div class="sheet"><button data-x="1"></button><h2 style="font-size:20px;font-weight:800;margin-top:8px"></h2><input><div></div></div>';
+document.body.appendChild(m);
+const q=m.querySelector("input"),out=q.nextElementSibling;
+function draw(){const a=l();m.querySelector("[data-x]").textContent="✕ "+a[3];m.querySelector("h2").textContent="🏆 "+a[0];q.placeholder=a[1];
+ const v=q.value.trim().toLowerCase();
+ out.innerHTML=list().filter(t=>!v||(t.location+" "+t.assignees.join(" ")).toLowerCase().includes(v)).map(t=>`<article><b>✅ ${esc(t.location)}</b><div>${esc(t.taskType)}</div><div>👤 ${esc(t.completedBy||t.assignees.join("، "))} ⏱ ${esc(t.durationText||"")}</div><small>${t.completedTimestamp?new Date(t.completedTimestamp).toLocaleString("en-GB"):esc(t.completedAt||"")}</small>${t.staffNote?`<div>📝 ${esc(t.staffNote)}</div>`:""}<div>${t.staffAttachment?`<button data-see="${t.id}">📎 ${a[4]}</button> `:""}${sup()?`<button data-rm="${t.id}">🗑 ${a[5]}</button>`:""}</div></article>`).join("")||`<p>${a[2]}</p>`;}
+btn.onclick=()=>{draw();m.classList.remove("hidden");};q.oninput=draw;
+m.onclick=e=>{const b=e.target.closest("button");if(e.target===m||b?.dataset.x)return m.classList.add("hidden");if(!b)return;
+ if(b.dataset.see){const t=tasks.find(x=>x.id==b.dataset.see);m.classList.add("hidden");openMediaModal(l()[4],t.staffAttachment);}
+ if(b.dataset.rm){deleteTask(Number(b.dataset.rm));draw();}};
+const pick=document.querySelector('select[aria-label="المظهر"]'),lang=document.getElementById("headerLangSelect");
+if(pick&&lang){pick.style.cssText="border-radius:10px;padding:5px;background:#0f4c5c;color:#fff;font-size:12px";lang.after(pick);}
+for(const f of ["switchTab","switchStaffTab"]){const o=window[f];window[f]=(...a)=>document.startViewTransition?document.startViewTransition(()=>o(...a)):o(...a);}
+function tick(){
+ if(!currentUser){btn.remove();m.classList.add("hidden");return;}
+ const host=document.getElementById(sup()?"view-dashboard":"staffTasksList");if(!host)return;
+ const parent=sup()?host:host.parentNode;
+ if(btn.parentNode!==parent)parent.insertBefore(btn,sup()?host.children[1]||null:host);
+ const h=`<span>🏆 ${l()[0]}</span><span>${list().length} ‹</span>`;if(btn.dataset.h!==h){btn.dataset.h=h;btn.innerHTML=h;}
+}
+tick();setInterval(tick,700);
+})();
+</script>
+</body>
+</html>
